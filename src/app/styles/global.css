@@ -2786,6 +2786,10 @@ fieldset.form-stack legend {
   overflow-x: auto;
   padding: 4px;
 }
+.chores-manage-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.chores-manage-list > span { align-items: center; display: inline-flex; gap: 4px; }
+.fitpulse-routine-card > .suite-button { margin: 5px 5px 0 0; }
+.invoice-metric__badge:empty,.invoice-metric__detail:empty { display: none; }
 
 .invoice-filter {
   align-items: center;
@@ -2885,6 +2889,21 @@ fieldset.form-stack legend {
 :root[data-theme='dark'] :is(.button--primary, .invoice-primary-button, .finance-health__action) {
   background: var(--color-secondary);
   color: var(--color-on-secondary);
+}
+
+/* Financial health keeps its dark card treatment in both app themes. */
+.finance-health {
+  background: #10243a;
+  color: #f4f8ff;
+}
+
+.finance-health h2,
+.finance-health__score b {
+  color: #f4f8ff;
+}
+
+.finance-health__score > strong {
+  color: #f4f8ff;
 }
 
 @keyframes module-page-enter {
@@ -3114,6 +3133,20 @@ fieldset.form-stack legend {
   .suite-page { padding: 27px 14px 42px; }.suite-module-header { margin-bottom: 18px; }.suite-header-actions > * { flex: 1; }.suite-stats-grid,.tax-stats,.chores-stats,.service-metrics { grid-template-columns: 1fr 1fr; gap: 9px; }.suite-stat-card { min-height: 120px; padding: 13px; }.suite-stat-card > strong { font-size: 1.22rem; }.suite-integration-banner,.suite-routine-banner { align-items: flex-start; flex-wrap: wrap; padding: 14px; }.suite-integration-banner > div,.suite-routine-banner > div { flex-basis: calc(100% - 60px); }.suite-integration-banner .suite-button,.suite-routine-banner .suite-button { flex: 1; }.suite-panel { padding: 15px; }.suite-panel-heading { align-items: flex-start; flex-direction: column; }.suite-inline-filters { align-items: stretch; flex-direction: column; width: 100%; }.suite-inline-filters label { justify-content: space-between; }.shopping-quick-add > * { flex: 1 1 42%; }.shopping-quick-add strong { flex-basis: 100%; }.shopping-quick-add input { width: 100%; }.suite-form-row,.tax-sync-options { flex-direction: column; grid-template-columns: 1fr; }.chore-column__items { grid-template-columns: 1fr; }.tax-rule-row { align-items: flex-start; flex-direction: column; }.tax-rule-row > span:last-child { justify-content: space-between; width: 100%; }.tax-rule-row select { flex: 1; max-width: none; }.tax-save-banner .suite-button { flex: 1; }.suite-list-tabs { margin-left: -2px; margin-right: -2px; }
 }
 
+/* Keep every form inside its available column on desktop and mobile. */
+.modal-backdrop { overflow-y: auto; padding: 24px; }
+.modal-sheet, .modal-sheet form, .suite-panel, .suite-auth__card, .suite-auth-form { box-sizing: border-box; min-width: 0; max-width: 100%; }
+.modal-sheet { width: min(760px, 100%); }
+.modal-sheet input, .modal-sheet select, .modal-sheet textarea, .suite-auth__card input, .suite-auth__card select, .suite-auth__card textarea { box-sizing: border-box; max-width: 100%; min-width: 0; }
+.invoice-manual-form, .chore-create-form, .service-create-modal .form-stack { min-width: 0; width: 100%; }
+.invoice-manual-grid, .suite-form-row, .two-column, .content-grid { min-width: 0; }
+.invoice-manual-grid > *, .suite-form-row > *, .two-column > *, .content-grid > * { min-width: 0; }
+@media (max-width: 720px) {
+  .modal-backdrop { align-items: flex-start; padding: 12px; }
+  .invoice-manual-grid, .two-column, .suite-form-row { grid-template-columns: 1fr; flex-direction: column; }
+  .invoice-manual-grid__wide { grid-column: auto; }
+}
+
 .auth-preference-controls { align-items: center; display: flex; gap: 8px; justify-content: flex-end; margin: 10px 0 18px; }
 .auth-preference-controls button,.auth-preference-controls select { background: transparent; border: 1px solid var(--color-outline-variant); border-radius: 8px; color: var(--color-on-surface); cursor: pointer; min-height: 36px; padding: 0 10px; }
 .landing-install-button { background: transparent; border: 1px solid #526278; border-radius: 9px; color: #edf3ff; cursor: pointer; font: inherit; font-size: .88rem; padding: 11px 15px; }
@@ -3185,6 +3218,11 @@ fieldset.form-stack legend {
   .suite-auth--register .suite-auth__card { border-radius: 12px; padding: 22px 18px; }
 }
 .invoice-manual-modal { max-width: 760px; width: min(100%, 760px); }
+.budget-editor--saving { cursor: progress; }
+.budget-editor--saving input,.budget-editor--saving select,.budget-editor--saving button { pointer-events: none; }
+.budget-editor .editable-rows { max-height: 360px; overflow-y: auto; padding-right: 6px; }
+.budget-editor .content-grid > .panel { min-width: 0; }
+.increment-popover--portal { position: fixed; z-index: 10000; }
 .invoice-manual-modal .modal-heading { align-items: center; }
 .invoice-manual-modal .modal-heading > button { background: transparent; border: 0; color: var(--color-on-surface); cursor: pointer; font-size: 1.5rem; }
 .invoice-manual-form { max-height: min(72vh, 720px); overflow-y: auto; padding-top: 16px; }

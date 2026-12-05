@@ -15,7 +15,11 @@ export function updateInvoice(token, id, changes) {
 }
 
 export function deleteInvoice(token, id) {
-  return httpClient(`/invoices/${id}`, { method: 'DELETE', headers: authHeaders(token) });
+  const options = { method: 'DELETE', headers: authHeaders(token) };
+  return httpClient(`/invoices/${encodeURIComponent(id)}`, options).catch((error) => {
+    if (error.status !== 404 && error.status !== 405) throw error;
+    return httpClient(`/invoices/delete/${encodeURIComponent(id)}`, options);
+  });
 }
 
 export async function downloadInvoiceExport(token, format) {

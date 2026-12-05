@@ -67,7 +67,7 @@ export function AppSidebar({ userId, t, user, isMobileOpen = false, onMobileClos
             <summary className="sidebar-group__summary"><Home size={19} /><span><strong>HomeSync</strong><small>{t('sidebar.homesyncDetail')}</small></span><ChevronDown size={16} className="sidebar-group__chevron" /></summary>
             <div className="sidebar-group__children">{renderChildren(homesync)}</div>
           </details> : null}
-          {serviceLinks.filter((item) => enabledModules.includes(item.to.includes('/taskflow') ? 'taskflow' : item.to.includes('/receivables') ? 'receivables' : 'fitpulse')).map(({ to, label, detail, icon: Icon }) => <NavLink key={to} to={to} onClick={onMobileClose} className={({ isActive }) => `sidebar-nav__item${isActive ? ' active' : ''}`}><Icon size={18} /><span><strong>{label}</strong><small>{detail}</small></span></NavLink>)}
+          {serviceLinks.filter((item) => item.to.includes('/receivables') || enabledModules.includes(item.to.includes('/taskflow') ? 'taskflow' : 'fitpulse')).map(({ to, label, detail, icon: Icon }) => <NavLink key={to} to={to} onClick={onMobileClose} className={({ isActive }) => `sidebar-nav__item${isActive ? ' active' : ''}`}><Icon size={18} /><span><strong>{label}</strong><small>{detail}</small></span></NavLink>)}
         </nav>
 
         <div className="sidebar-spacer" />

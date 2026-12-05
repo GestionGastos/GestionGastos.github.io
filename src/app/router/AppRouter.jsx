@@ -7,6 +7,7 @@ import { LandingPage } from '../../features/marketing/presentation/LandingPage.j
 import { DashboardOverviewPage } from '../../features/dashboard/presentation/DashboardOverviewPage.jsx';
 import { GoalsPage } from '../../features/goals/presentation/GoalsPage.jsx';
 import { InvoiceManagerPage } from '../../features/Invoices/presentation/InvoiceManagerPage.jsx';
+import { InvoicePage } from '../../features/Invoices/presentation/InvoicePage.jsx';
 import { SettingsPage } from '../../features/settings/presentation/SettingsPage.jsx';
 import { HomeSyncShoppingPage } from '../../features/homesync/presentation/HomeSyncShoppingPage.jsx';
 import { HomeSyncChoresPage } from '../../features/homesync/presentation/HomeSyncChoresPage.jsx';
@@ -55,7 +56,8 @@ export function AppRouter() {
       <Route path="/app/users/:userId/dashboard" element={<PrivateRoute><DashboardOverviewPage /></PrivateRoute>} />
       <Route path="/app/users/:userId/goals" element={<PrivateRoute><GoalsPage /></PrivateRoute>} />
       <Route path="/app/users/:userId/budgets" element={<PrivateRoute><BudgetsPage /></PrivateRoute>} />
-      <Route path="/app/users/:userId/invoices" element={<PrivateRoute><InvoiceManagerPage /></PrivateRoute>} />
+      <Route path="/app/users/:userId/invoices" element={<PrivateRoute><InvoicePage /></PrivateRoute>} />
+      <Route path="/app/users/:userId/invoices/manage" element={<PrivateRoute><InvoiceManagerPage /></PrivateRoute>} />
       <Route path="/app/users/:userId/settings" element={<PrivateRoute><SettingsPage /></PrivateRoute>} />
       <Route path="/app/users/:userId/homesync/shopping" element={<PrivateRoute><HomeSyncShoppingPage /></PrivateRoute>} />
       <Route path="/app/users/:userId/homesync/chores" element={<PrivateRoute><HomeSyncChoresPage /></PrivateRoute>} />

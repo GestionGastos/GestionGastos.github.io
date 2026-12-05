@@ -15,6 +15,11 @@ function interpolate(value, values) {
   return value.replace(/\{(\w+)\}/g, (_, key) => values[key] ?? `{${key}}`);
 }
 
+function readableFallback(key) {
+  const label = key.split('.').at(-1).replace(/([A-Z])/g, ' $1').replace(/[-_]/g, ' ');
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
 export function I18nProvider({ children }) {
   const [locale, setLocale] = useState(() => localStorage.getItem('locale') ?? defaultLocale);
 
@@ -26,7 +31,7 @@ export function I18nProvider({ children }) {
 
   const value = useMemo(() => {
     const t = (key, values = {}) => interpolate(
-      getNestedValue(translations[locale], key) ?? getNestedValue(translations[defaultLocale], key) ?? key,
+      getNestedValue(translations[locale], key) ?? getNestedValue(translations[defaultLocale], key) ?? readableFallback(key),
       values,
     );
     const changeLocale = (nextLocale) => {
