@@ -15,7 +15,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../auth/presentation/useAuth.js';
 import { synchronizeInvoiceBudget } from '../domain/synchronizeInvoiceBudget.js';
 import { parseInvoiceAmount } from '../domain/invoiceAmount.js';
-import { deleteInvoice, downloadInvoiceExport, listInvoices, updateInvoice } from '../infrastructure/invoiceRepository.js';
+import { getExpenseTypes } from '../../budgets/infrastructure/expenseTypeRepository.js';
+import { getBudgetsByUser } from '../../budgets/infrastructure/budgetRepository.js';
+import { createInvoice, deleteInvoice, downloadInvoiceExport, listInvoices, updateInvoice } from '../infrastructure/invoiceRepository.js';
 import { useI18n } from '../../../shared/i18n/I18nProvider.jsx';
 import { PublicLayout } from '../../../shared/presentation/PublicLayout.jsx';
 import { formatCurrency } from '../../../shared/i18n/currency.js';
@@ -26,12 +28,34 @@ const statusConfig = {
   pending: { icon: Timer, tone: 'pending' },
 };
 
+const MONTH_NAMES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+function monthIndex(value) {
+  const normalized = String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const named = MONTH_NAMES.indexOf(normalized);
+  if (named >= 0) return named;
+  const numeric = Number(normalized);
+  return Number.isInteger(numeric) && numeric >= 1 && numeric <= 12 ? numeric - 1 : -1;
+}
+
+function uniqueNames(names) {
+  const seen = new Set();
+  return names.filter((name) => {
+    const value = String(name ?? '').trim();
+    const key = value.toLocaleLowerCase();
+    if (!value || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 export function InvoicePage() {
   const { t } = useI18n();
   const { token, user } = useAuth();
   const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [invoices, setInvoices] = useState([]);
+  const [expenseTypes, setExpenseTypes] = useState([]);
+  const [budgetRows, setBudgetRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState('');
   const [error, setError] = useState('');
@@ -42,6 +66,8 @@ export function InvoicePage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(5);
   useEffect(() => { listInvoices(token).then(setRemoteInvoices).catch(() => setRemoteInvoices([])); }, [token]);
+  useEffect(() => { getExpenseTypes(token).then((response) => setExpenseTypes(response?.expenseTypes ?? [])).catch(() => setExpenseTypes([])); }, [token]);
+  useEffect(() => { getBudgetsByUser(user?.id, token).then((response) => setBudgetRows(response?.budgets ?? [])).catch(() => setBudgetRows([])); }, [token, user?.id]);
   const loadInvoices = async () => { setLoading(true); try { setInvoices(await listInvoices(token)); setError(''); } catch { setError(t('invoice.loadError')); } finally { setLoading(false); } };
   useEffect(() => { loadInvoices(); }, [token]);
   const invoiceRecords = [...invoices, ...remoteInvoices.filter((remote) => !invoices.some((local) => local._id === remote._id || local.number === remote.number)), ...manualInvoices.map((row) => ({ ...row, status: row.status === 'processed' ? 'paid' : row.status, _id: row.id }))].map(normalizeInvoice);
@@ -125,7 +151,32 @@ export function InvoicePage() {
             <div className="invoice-pagination"><label>{t('invoice.showing')} <select value={pageSize} onChange={(event) => setPageSize(Number(event.target.value))}><option value="5">5</option><option value="10">10</option><option value="25">25</option></select></label><div><button type="button" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}><ChevronLeft size={17} /></button><span>{page} / {pageCount}</span><button type="button" disabled={page >= pageCount} onClick={() => setPage((value) => value + 1)}><ChevronRight size={17} /></button></div></div>
           </section>
         </div>
-        {isCreateOpen ? <ManualInvoiceModal t={t} onClose={() => setIsCreateOpen(false)} onSave={(invoice) => { const next = [invoice, ...manualInvoices]; setManualInvoices(next); localStorage.setItem('lifesync.manualInvoices', JSON.stringify(next)); setNotice(t('invoice.manual.saved')); setIsCreateOpen(false); }} /> : null}
+        {isCreateOpen ? <ManualInvoiceModal t={t} expenseTypes={expenseTypes} budgetRows={budgetRows} onClose={() => setIsCreateOpen(false)} onSave={async (values) => {
+          setError('');
+          try {
+            const invoice = {
+              number: values.number,
+              customer: `${values.seller} · NIT ${values.sellerId}`,
+              service: values.additional ? `additional:${values.categoryName}` : values.categoryName,
+              amount: values.amount,
+              issueDate: values.issueDate,
+              dueDate: values.dueDate || undefined,
+              status: 'pending',
+            };
+            const response = await createInvoice(token, invoice);
+            if (response?.invoice) {
+              setInvoices((current) => [response.invoice, ...current]);
+              setRemoteInvoices((current) => [response.invoice, ...current.filter((row) => row._id !== response.invoice._id)]);
+            } else {
+              await loadInvoices();
+            }
+            setNotice(t('invoice.created'));
+            setIsCreateOpen(false);
+          } catch {
+            setError(t('invoice.saveError'));
+            throw new Error('INVOICE_SAVE_FAILED');
+          }
+        }} /> : null}
       </main>
     </PublicLayout>
   );
@@ -149,13 +200,25 @@ function InvoiceHeader({ t, onCreate }) {
   );
 }
 
-function ManualInvoiceModal({ t, onClose, onSave }) {
+function ManualInvoiceModal({ t, expenseTypes, budgetRows, onClose, onSave }) {
   const { locale } = useI18n();
   const [quantity, setQuantity] = useState('1');
   const [unitValue, setUnitValue] = useState('');
   const [vat, setVat] = useState('19');
-  const [description, setDescription] = useState('');
+  const [expenseType, setExpenseType] = useState('');
+  const [issueDate, setIssueDate] = useState(new Date().toISOString().slice(0, 10));
+  const [additional, setAdditional] = useState(false);
+  const [additionalName, setAdditionalName] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const currentBudget = useMemo(() => {
+    const date = new Date(`${issueDate}T12:00:00`);
+    return budgetRows.find((budget) => Number(budget.year) === date.getFullYear() && monthIndex(budget.month ?? budget.order) === date.getMonth());
+  }, [budgetRows, issueDate]);
+  const fixedCategories = useMemo(() => uniqueNames([
+    ...expenseTypes.map((type) => typeof type === 'string' ? type : type.name),
+    ...(currentBudget?.expenses ?? []).map((item) => item.expense),
+  ]), [expenseTypes, currentBudget]);
+  const variableCategories = useMemo(() => uniqueNames((currentBudget?.additionals ?? []).map((item) => item.name)), [currentBudget]);
 
   const submit = (event) => {
     event.preventDefault();
@@ -166,13 +229,12 @@ function ManualInvoiceModal({ t, onClose, onSave }) {
     const currencyLocale = locale === 'en' ? 'en-US' : 'es-CO';
     const amount = subtotal + tax;
     setSubmitting(true);
-    onSave({
-      id: values.number.trim(), date: issued.toLocaleDateString(currencyLocale), supplier: values.seller.trim(), detail: values.buyer.trim(), category: description.trim(), due: values.dueDate || '—',
-      amount: formatCurrency(amount, undefined, locale), status: 'pending', sellerId: values.sellerId.trim(), buyerId: values.buyerId.trim(), quantity: Number(values.quantity), unitValue: Number(values.unitValue), vat: Number(values.vat), subtotal, tax, createdManually: true,
-    });
+    Promise.resolve(onSave({
+      number: values.number.trim(), issueDate: values.issueDate, date: issued.toLocaleDateString(currencyLocale), seller: values.seller.trim(), sellerId: values.sellerId.trim(), buyer: values.buyer.trim(), buyerId: values.buyerId.trim(), dueDate: values.dueDate, expenseType, additional: additional || expenseType.startsWith('variable:'), categoryName: additional ? additionalName.trim() : expenseType.replace(/^(fixed|variable):/, ''), amount, formattedAmount: formatCurrency(amount, undefined, locale), status: 'pending', quantity: Number(values.quantity), unitValue: Number(values.unitValue), vat: Number(values.vat), subtotal, tax,
+    })).catch(() => {}).finally(() => setSubmitting(false));
   };
 
-  return <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !submitting) onClose(); }}><section className="modal-sheet invoice-manual-modal" role="dialog" aria-modal="true" aria-labelledby="manual-invoice-title"><header className="modal-heading"><h2 id="manual-invoice-title">{t('invoice.manual.title')}</h2><button type="button" aria-label={t('invoice.manual.cancel')} onClick={onClose}>×</button></header><form className="form-stack invoice-manual-form" onSubmit={submit}><p className="invoice-manual-warning"><ShieldCheck size={16} />{t('invoice.manual.legalNotice')}</p><div className="invoice-manual-grid"><label>{t('invoice.manual.number')}<input name="number" required maxLength="30" /></label><label>{t('invoice.manual.issueDate')}<input name="issueDate" type="date" required defaultValue={new Date().toISOString().slice(0,10)} /></label><label>{t('invoice.manual.seller')}<input name="seller" required /></label><label>{t('invoice.manual.sellerId')}<input name="sellerId" required /></label><label>{t('invoice.manual.buyer')}<input name="buyer" required /></label><label>{t('invoice.manual.buyerId')}<input name="buyerId" required /></label><label className="invoice-manual-grid__wide">{t('invoice.manual.description')}<input name="description" required value={description} onChange={(event) => setDescription(event.target.value)} /></label><label>{t('invoice.manual.quantity')}<input name="quantity" type="number" min="0.01" step="0.01" required value={quantity} onChange={(event) => setQuantity(event.target.value)} /></label><label>{t('invoice.manual.unitValue')}<input name="unitValue" type="number" min="0" step="1" required value={unitValue} onChange={(event) => setUnitValue(event.target.value)} /></label><label>{t('invoice.manual.vat')}<input name="vat" type="number" min="0" max="100" step="0.1" value={vat} onChange={(event) => setVat(event.target.value)} /></label><label>{t('invoice.manual.dueDate')}<input name="dueDate" type="date" /></label></div><div className="invoice-manual-total"><span>{t('invoice.table.amount')}</span><strong>{formatCurrency(Number(quantity || 0) * Number(unitValue || 0) * (1 + Number(vat || 0) / 100))}</strong></div><div className="modal-actions"><button type="button" className="invoice-secondary-button" onClick={onClose}>{t('invoice.manual.cancel')}</button><button type="submit" className="invoice-primary-button" disabled={submitting}>{t('invoice.manual.save')}</button></div></form></section></div>;
+  return <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !submitting) onClose(); }}><section className="modal-sheet invoice-manual-modal" role="dialog" aria-modal="true" aria-labelledby="manual-invoice-title"><header className="modal-heading"><h2 id="manual-invoice-title">{t('invoice.manual.title')}</h2><button type="button" disabled={submitting} aria-label={t('invoice.manual.cancel')} onClick={onClose}>×</button></header><form className="form-stack invoice-manual-form" onSubmit={submit}><p className="invoice-manual-warning"><ShieldCheck size={16} />{t('invoice.manual.legalNotice')}</p><div className="invoice-manual-grid"><label>{t('invoice.manual.number')}<input name="number" required maxLength="30" /></label><label>{t('invoice.manual.issueDate')}<input name="issueDate" type="date" required value={issueDate} onChange={(event) => setIssueDate(event.target.value)} /></label><label>{t('invoice.manual.seller')}<input name="seller" required /></label><label>{t('invoice.manual.sellerId')}<input name="sellerId" required /></label><label>{t('invoice.manual.buyer')}<input name="buyer" required /></label><label>{t('invoice.manual.buyerId')}<input name="buyerId" required /></label><label className="invoice-manual-grid__wide">{t('invoice.manual.description')}<select name="expenseType" required value={expenseType} onChange={(event) => { setExpenseType(event.target.value); setAdditional(event.target.value === '__additional__'); }}><option value="" disabled>{t('invoice.chooseExpense')}</option><optgroup label={t('budget.fixedExpenses')}>{fixedCategories.map((name) => <option key={`fixed-${name}`} value={`fixed:${name}`}>{name}</option>)}</optgroup><optgroup label={t('budget.variableExpenses')}>{variableCategories.map((name) => <option key={`variable-${name}`} value={`variable:${name}`}>{name}</option>)}<option value="__additional__">{t('invoice.additionalExpense')}</option></optgroup></select></label>{additional ? <label className="invoice-manual-grid__wide">{t('invoice.additionalName')}<input name="additionalName" required value={additionalName} onChange={(event) => setAdditionalName(event.target.value)} /></label> : null}<label>{t('invoice.manual.quantity')}<input name="quantity" type="number" min="0.01" step="0.01" required value={quantity} onChange={(event) => setQuantity(event.target.value)} /></label><label>{t('invoice.manual.unitValue')}<input name="unitValue" type="number" min="0" step="1" required value={unitValue} onChange={(event) => setUnitValue(event.target.value)} /></label><label>{t('invoice.manual.vat')}<input name="vat" type="number" min="0" max="100" step="0.1" value={vat} onChange={(event) => setVat(event.target.value)} /></label><label>{t('invoice.manual.dueDate')}<input name="dueDate" type="date" /></label></div><div className="invoice-manual-total"><span>{t('invoice.table.amount')}</span><strong>{formatCurrency(Number(quantity || 0) * Number(unitValue || 0) * (1 + Number(vat || 0) / 100))}</strong></div><div className="modal-actions"><button type="button" className="invoice-secondary-button" disabled={submitting} onClick={onClose}>{t('invoice.manual.cancel')}</button><button type="submit" className="invoice-primary-button" disabled={submitting}>{t('invoice.manual.save')}</button></div></form></section></div>;
 }
 
 function readManualInvoices() {

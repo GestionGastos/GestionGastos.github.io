@@ -2,12 +2,14 @@ import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis } from "recharts"
 
 export const DashboardChart = ({ monthlyBudget }) => {
     return (
-        <ResponsiveContainer width="100%" height={260}>
+        <ResponsiveContainer width="100%" height="100%" minHeight={150}>
             <BarChart data={monthlyBudget}>
                 <XAxis
                     dataKey="month"
                     tickLine={false}
                     axisLine={false}
+                    tick={{ fontSize: 11 }}
+                    minTickGap={12}
                 />
 
                 <Tooltip />
