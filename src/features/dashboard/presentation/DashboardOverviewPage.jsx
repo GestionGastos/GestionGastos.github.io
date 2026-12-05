@@ -8,10 +8,10 @@ import { useAuth } from '../../auth/presentation/useAuth.js';
 import * as budgetRepository from '../../budgets/infrastructure/budgetRepository.js';
 import * as goalRepository from '../../goals/infrastructure/goalRepository.js';
 import { listInvoices } from '../../Invoices/infrastructure/invoiceRepository.js';
-import { calculateBudgetSummary } from '../../budgets/domain/budgetCalculations.js';
+import { calculateBudgetSummary, calculateBudgetSummaryTotals } from '../../budgets/domain/budgetCalculations.js';
 import { formatCurrency } from '../../../shared/i18n/currency.js';
 import { DashboardChart } from './DashboardChart.jsx';
-import cityHero from '../../../es/img/fintrack-city-hero.jpg';
+import dashboardHero from '../../../es/img/background-3.jpg';
 
 const monthIndex = new Map(['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'].map((month, index) => [month.toLocaleLowerCase(), index]));
 
@@ -42,17 +42,13 @@ export function DashboardOverviewPage() {
     const summary = calculateBudgetSummary(budget);
     return { month: locale === 'en' ? new Date(Number(budget.year), monthIndex.get(String(budget.month).toLocaleLowerCase()) ?? 0).toLocaleString('en-US', { month: 'short' }) : budget.month, year: budget.year, income: summary.income, expenses: summary.fixedExpenses + summary.additionalExpenses };
   }), [budgets, locale]);
-  const totals = useMemo(() => {
-    const now = new Date();
-    const current = budgets.find((budget) => Number(budget.year) === now.getFullYear() && monthIndex.get(String(budget.month).toLocaleLowerCase()) === now.getMonth());
-    return current ? calculateBudgetSummary(current) : { income: 0, fixedExpenses: 0, additionalExpenses: 0, available: 0 };
-  }, [budgets]);
+  const totals = useMemo(() => calculateBudgetSummaryTotals(budgets), [budgets]);
   const recentGoals = useMemo(() => [...goals].sort((a, b) => new Date(b.created_at ?? b.createdAt ?? 0) - new Date(a.created_at ?? a.createdAt ?? 0)).slice(0, 3), [goals]);
   const recentInvoices = useMemo(() => [...invoices].sort((a, b) => new Date(b.issueDate ?? b.createdAt ?? 0) - new Date(a.issueDate ?? a.createdAt ?? 0)).slice(0, 3), [invoices]);
   const health = totals.income > 0 ? Math.round(Math.max(0, Math.min(100, (totals.income - totals.fixedExpenses - totals.additionalExpenses) / totals.income * 100))) : 0;
 
   return <PublicLayout><main className="finance-dashboard">
-    <section className="finance-dashboard__hero"><img src={cityHero} alt={t('dashboard.cityAlt')} /><div className="finance-dashboard__hero-overlay" /><div className="finance-dashboard__hero-content"><h1>{t('dashboard.title')}</h1><p>{t('dashboard.subtitle')}</p><Button as={Link} to={`/app/users/${userId}/budgets`} variant="secondary"><Plus size={18} />{t('budget.newBudget')}</Button></div></section>
+    <section className="finance-dashboard__hero"><img src={dashboardHero} alt="" aria-hidden="true" /><div className="finance-dashboard__hero-overlay" /><div className="finance-dashboard__hero-content"><h1>{t('dashboard.title')}</h1><p>{t('dashboard.subtitle')}</p><Button as={Link} to={`/app/users/${userId}/budgets`} variant="secondary"><Plus size={18} />{t('budget.newBudget')}</Button></div></section>
     <div className="finance-dashboard__grid"><div className="finance-dashboard__main-column">
       <section className="finance-card finance-overview"><div className="finance-card__heading"><h2>{t('dashboard.overview')}</h2><div className="finance-legend"><span><i className="finance-legend__dot finance-legend__dot--income" />{t('dashboard.income')}</span><span><i className="finance-legend__dot finance-legend__dot--expense" />{t('dashboard.expenses')}</span></div></div><div className="finance-chart"><DashboardChart monthlyBudget={chart} /></div><div className="finance-summary-widgets"><SummaryWidget icon={<TrendingUp size={22} />} label={t('dashboard.totalIncome')} value={formatCurrency(totals.income)} tone="income" /><SummaryWidget icon={<ReceiptText size={22} />} label={t('dashboard.totalExpenses')} value={formatCurrency(totals.fixedExpenses + totals.additionalExpenses)} tone="expense" /></div></section>
       <section className="finance-budgets"><div className="finance-section-heading"><h2>{t('dashboard.goals')}</h2><Link to={`/app/users/${userId}/goals`}>{t('dashboard.viewAll')} <ArrowRight size={14} /></Link></div>{loading ? <p role="status">{t('goal.loading')}</p> : recentGoals.length ? <div className="finance-budget-cards">{recentGoals.map((goal) => { const percent = goal.value > 0 ? Math.round(Number(goal.current || 0) / Number(goal.value) * 100) : 0; return <article className="finance-budget-card" key={goal._id}><div className="finance-budget-card__top"><span className="finance-budget-card__icon"><Target size={20} /></span><span className="finance-budget-card__status">{goal.status === 'completed' ? t('goal.completed') : t('goal.inProgress')}</span></div><h3>{goal.name}</h3><div className="finance-budget-card__amount"><span>{formatCurrency(goal.current ?? 0)}</span><small>{t('dashboard.of')} {formatCurrency(goal.value)}</small></div><div className="finance-progress"><span style={{ width: `${Math.min(percent, 100)}%` }} /></div><small className={percent > 100 ? 'finance-over-target' : ''}>{percent}%</small></article>; })}</div> : <p className="suite-empty-state">{t('dashboard.emptyGoals')}</p>}</section>

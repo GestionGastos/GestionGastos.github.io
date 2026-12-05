@@ -26,6 +26,12 @@ export async function updateServiceItem(service, token, id, data) {
   return httpClient(`${resource.path}/${id}`, { method: resource.updateMethod, headers: authHeaders(token), body: JSON.stringify(data) });
 }
 
+export async function deleteServiceItem(service, token, id) {
+  const resource = resources[service];
+  if (!resource) throw new Error('Unknown service');
+  return httpClient(`${resource.path}/${id}`, { method: 'DELETE', headers: authHeaders(token) });
+}
+
 export async function createShoppingList(token, data) {
   const body = typeof data === 'string' ? { name: data } : data;
   return httpClient('/shopping', { method: 'POST', headers: authHeaders(token), body: JSON.stringify(body) });

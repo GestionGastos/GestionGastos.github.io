@@ -106,11 +106,10 @@ export function DashboardCleanPage() {
             {!status.loading && 
               <section className="finance-card finance-overview">
                 <div className="finance-card__heading">
-                  <h2>Last Budget Overview</h2>
+                  <h2>{t('dashboard.overview')}</h2>
                   <div className="finance-legend">
-                    <span><i className="finance-legend__dot finance-legend__dot--income" /> Income</span>
-                    <span><i className="finance-legend__dot finance-legend__dot--expense" /> Expenses</span>
-                    <span><i className="finance-legend__dot finance-legend__dot--additionals" /> Additionals</span>
+                    <span><i className="finance-legend__dot finance-legend__dot--income" /> {t('dashboard.income')}</span>
+                    <span><i className="finance-legend__dot finance-legend__dot--expense" /> {t('dashboard.expenses')}</span>
                   </div>
                 </div>
                 <div className="finance-chart" aria-label="Income and expenses by day">
@@ -126,8 +125,8 @@ export function DashboardCleanPage() {
                   <DashboardChart monthlyBudget={chart} />
                 </div>
                 <div className="finance-summary-widgets">
-                  <SummaryWidget icon={<TrendingUp size={22} />} label="Total Income" value={formatCurrency(totals.income)} tone="income" />
-                  <SummaryWidget icon={<ReceiptText size={22} />} label="Fixed Expenses" value={formatCurrency(totals.fixedExpenses)} tone="expense" />
+                  <SummaryWidget icon={<TrendingUp size={22} />} label={t('dashboard.totalIncome')} value={formatCurrency(totals.income)} tone="income" />
+                  <SummaryWidget icon={<ReceiptText size={22} />} label={t('dashboard.totalExpenses')} value={formatCurrency(totals.fixedExpenses + totals.additionalExpenses)} tone="expense" />
                 </div>
               </section>
             }
@@ -142,12 +141,11 @@ export function DashboardCleanPage() {
 
           <aside className="finance-dashboard__sidebar">
             <section className="finance-health">
-              <h2>Financial Health</h2>
-              <div className="finance-health__score"><strong>84%</strong><div><b>On Track</b><p>You're 12% above your savings target this month.</p></div></div>
+              <h2>{t('dashboard.health')}</h2>
+              <div className="finance-health__score"><strong>{totals.income > 0 ? Math.round(Math.max(0, Math.min(100, totals.available / totals.income * 100))) : 0}%</strong><div><b>{t('dashboard.onTrack')}</b><p>{t('dashboard.healthDescription')}</p></div></div>
               <hr />
-              <p className="finance-health__label">SUGGESTED ACTION</p>
-              <p>Move $450 to your 'Emergency Fund' to hit your quarterly goal.</p>
-              <button className="finance-health__action" type="button">Transfer Now</button>
+              <p className="finance-health__label">{t('dashboard.monthlySummary')}</p>
+              <p>{t('dashboard.remaining')}: {formatCurrency(totals.available)}</p>
             </section>
             <section className="finance-card finance-transactions">
               <h2>Recent Transactions</h2>

@@ -1,5 +1,6 @@
 import { Minus, Plus, Trash2 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useI18n } from '../../../shared/i18n/I18nProvider.jsx';
 import { Button } from '../../../shared/presentation/Button.jsx';
 import { applyBudgetDraftWithCash, createBudgetDraft } from '../domain/budgetDraft.js';
@@ -14,6 +15,7 @@ export function BudgetEditor({ budget, onSave, expenseTypes }) {
   const [draft, setDraft] = useState(() => createBudgetDraft(budget));
   const [isSaving, setIsSaving] = useState(false);
   const [hasSaved, setHasSaved] = useState(false);
+  const [openAdjustmentId, setOpenAdjustmentId] = useState('');
   const skipAutoSaveRef = useRef(true);
   const lastSavedDraftRef = useRef('');
   const previewBudget = useMemo(() => applyBudgetDraftWithCash(budget, draft), [budget, draft]);
@@ -29,6 +31,7 @@ export function BudgetEditor({ budget, onSave, expenseTypes }) {
 
   useEffect(() => {
     const nextDraft = createBudgetDraft(budget);
+    setOpenAdjustmentId('');
     skipAutoSaveRef.current = true;
     lastSavedDraftRef.current = createPersistedDraftSignature(nextDraft);
     setHasSaved(false);
@@ -80,7 +83,7 @@ export function BudgetEditor({ budget, onSave, expenseTypes }) {
   };
 
   return (
-    <div className="dashboard-main">
+    <div className={`dashboard-main budget-editor${isSaving ? ' budget-editor--saving' : ''}`} aria-busy={isSaving}>
       <div className="summary-grid">
         <Metric label={t('budget.available')} value={summary.available} highlight />
         <Metric label={t('budget.salary')} value={draft.basics.salary} />
@@ -121,7 +124,7 @@ export function BudgetEditor({ budget, onSave, expenseTypes }) {
             </div>
             <label>
               {t('budget.salary')}
-              <input data-testid="budget-editor-salary" type="number" value={draft.basics.salary} onChange={(event) => updateDraft(['basics', 'salary'], event.target.value)} />
+              <IncrementAmount value={draft.basics.salary} label={t('budget.salary')} onChange={(value) => updateDraft(['basics', 'salary'], value)} dataTestId="budget-editor-salary" isOpen={openAdjustmentId === 'salary'} onToggle={(open) => setOpenAdjustmentId(open ? 'salary' : '')} />
             </label>
             <div className="two-column">
               <label>
@@ -129,6 +132,8 @@ export function BudgetEditor({ budget, onSave, expenseTypes }) {
                 <IncrementAmount
                   value={draft.basics.save}
                   label={t('budget.savings')}
+                  isOpen={openAdjustmentId === 'savings'}
+                  onToggle={(open) => setOpenAdjustmentId(open ? 'savings' : '')}
                   onChange={(value) => setDraft((current) => {
                     const addedSavings = Math.max(0, Number(value) - Number(current.basics.save || 0));
                     return {
@@ -144,12 +149,15 @@ export function BudgetEditor({ budget, onSave, expenseTypes }) {
               </label>
               <label>
                 {t('budget.additionalIncome')}
-                <input
-                  type="number"
-                  data-testid="budget-editor-additional-income"
+                <IncrementAmount
                   value={draft.basics.additionalIncome}
-                  onChange={(event) => updateDraft(['basics', 'additionalIncome'], event.target.value)}
+                  label={t('budget.additionalIncome')}
+                  isOpen={openAdjustmentId === 'additional-income'}
+                  onToggle={(open) => setOpenAdjustmentId(open ? 'additional-income' : '')}
+                  onChange={(value) => updateDraft(['basics', 'additionalIncome'], value)}
+                  disabled={isSaving}
                 />
+                <input className="sr-only" data-testid="budget-editor-additional-income" value={draft.basics.additionalIncome} onChange={(event) => updateDraft(['basics', 'additionalIncome'], event.target.value)} />
               </label>
             </div>
             <label>
@@ -157,6 +165,8 @@ export function BudgetEditor({ budget, onSave, expenseTypes }) {
               <IncrementAmount
                 value={draft.basics.cash}
                 label="Efectivo"
+                isOpen={openAdjustmentId === 'cash'}
+                onToggle={(open) => setOpenAdjustmentId(open ? 'cash' : '')}
                 onChange={(value) => updateDraft(['basics', 'cash'], value)}
               />
             </label>
@@ -166,6 +176,7 @@ export function BudgetEditor({ budget, onSave, expenseTypes }) {
 
       <div className="content-grid">
         <EditableRowsFixedExpenses
+          disabled={isSaving}
           title={t('budget.fixedExpenses')}
           addLabel={t('budget.addFixedExpense')}
           rows={draft.expenses}
@@ -175,8 +186,11 @@ export function BudgetEditor({ budget, onSave, expenseTypes }) {
           amountLabel={t('budget.amount')}
           onChange={(rows) => setDraft((current) => ({ ...current, expenses: rows }))}
           expenseTypes={expenseTypes}
+          openAdjustmentId={openAdjustmentId}
+          setOpenAdjustmentId={setOpenAdjustmentId}
         />
         <EditableRows
+          disabled={isSaving}
           title={t('budget.variableExpenses')}
           addLabel={t('budget.addVariableExpense')}
           rows={draft.additionals}
@@ -185,6 +199,8 @@ export function BudgetEditor({ budget, onSave, expenseTypes }) {
           nameLabel={t('budget.expense')}
           amountLabel={t('budget.amount')}
           onChange={(rows) => setDraft((current) => ({ ...current, additionals: rows }))}
+          openAdjustmentId={openAdjustmentId}
+          setOpenAdjustmentId={setOpenAdjustmentId}
         />
       </div>
 
@@ -216,7 +232,7 @@ export function BudgetEditor({ budget, onSave, expenseTypes }) {
   );
 }
 
-function EditableRowsFixedExpenses({ title, addLabel, rows, nameField, amountField, nameLabel, amountLabel, onChange, expenseTypes }) {
+function EditableRowsFixedExpenses({ title, addLabel, rows, nameField, amountField, nameLabel, amountLabel, onChange, expenseTypes, disabled = false, openAdjustmentId, setOpenAdjustmentId }) {
   const { t } = useI18n();
 
   const update = (index, field, value) => {
@@ -232,7 +248,7 @@ function EditableRowsFixedExpenses({ title, addLabel, rows, nameField, amountFie
     <section className="panel">
       <div className="panel-heading">
         <h2>{title}</h2>
-        <Button type="button" variant="secondary" aria-label={addLabel} title={addLabel} onClick={() => onChange([...rows, { [nameField]: '', [amountField]: '' }])}>
+        <Button type="button" variant="secondary" disabled={disabled} aria-label={addLabel} title={addLabel} onClick={() => onChange([...rows, { [nameField]: '', [amountField]: '' }])}>
           <Plus size={18} />
         </Button>
       </div>
@@ -241,17 +257,19 @@ function EditableRowsFixedExpenses({ title, addLabel, rows, nameField, amountFie
           <div className="editable-row" key={index}>
             <label htmlFor={`editor-fixed-expense-${index}`}>
               {t('budget.expenseType', { n: index + 1 })}
-              <SelectExpenseTypes id={`editor-fixed-expense-${index}`} name={`editor-fixed-expense-${index}`} value={row[nameField]} expenseTypes={expenseTypes} update={update} index={index} nameField={nameField} t={t} />
+              <SelectExpenseTypes id={`editor-fixed-expense-${index}`} name={`editor-fixed-expense-${index}`} value={row[nameField]} expenseTypes={expenseTypes} update={update} index={index} nameField={nameField} t={t} disabled={disabled} />
             </label>
             <label>
               {t('budget.expenseAmount', { n: index + 1 })}
               <IncrementAmount
                 value={row[amountField]}
-                onChange={(value) => update(index, amountField, value)}
+                onChange={(value) => update(index, amountField, value)} disabled={disabled}
                 label={t('budget.expenseAmount', { n: index + 1 })}
+                isOpen={openAdjustmentId === `fixed-${index}`}
+                onToggle={(open) => setOpenAdjustmentId(open ? `fixed-${index}` : '')}
               />
             </label>
-            <IconButton label={`${t('budget.remove')} ${t('budget.expenseType', { n: index + 1 })}`} onClick={() => remove(index)} />
+            <IconButton disabled={disabled} label={`${t('budget.remove')} ${t('budget.expenseType', { n: index + 1 })}`} onClick={() => remove(index)} />
           </div>
         ))}
       </div>
@@ -259,7 +277,7 @@ function EditableRowsFixedExpenses({ title, addLabel, rows, nameField, amountFie
   );
 }
 
-function EditableRows({ title, addLabel, rows, nameField, amountField, nameLabel, amountLabel, onChange }) {
+function EditableRows({ title, addLabel, rows, nameField, amountField, nameLabel, amountLabel, onChange, disabled = false, openAdjustmentId, setOpenAdjustmentId }) {
   const { t } = useI18n();
 
   const update = (index, field, value) => {
@@ -275,7 +293,7 @@ function EditableRows({ title, addLabel, rows, nameField, amountField, nameLabel
     <section className="panel">
       <div className="panel-heading">
         <h2>{title}</h2>
-        <Button type="button" variant="secondary" aria-label={addLabel} title={addLabel} onClick={() => onChange([...rows, { [nameField]: '', [amountField]: '' }])}>
+        <Button type="button" variant="secondary" disabled={disabled} aria-label={addLabel} title={addLabel} onClick={() => onChange([...rows, { [nameField]: '', [amountField]: '' }])}>
           <Plus size={18} />
         </Button>
       </div>
@@ -284,17 +302,19 @@ function EditableRows({ title, addLabel, rows, nameField, amountField, nameLabel
           <div className="editable-row" key={index}>
             <label htmlFor={`editor-variable-expense-${index}`}>
               {t('budget.expenseType', { n: index + 1 })}
-              <input id={`editor-variable-expense-${index}`} value={row[nameField]} onChange={(event) => update(index, nameField, event.target.value)} />
+              <input id={`editor-variable-expense-${index}`} disabled={disabled} value={row[nameField]} onChange={(event) => update(index, nameField, event.target.value)} />
             </label>
             <label>
               {t('budget.expenseAmount', { n: index + 1 })}
               <IncrementAmount
                 value={row[amountField]}
-                onChange={(value) => update(index, amountField, value)}
+                onChange={(value) => update(index, amountField, value)} disabled={disabled}
                 label={t('budget.expenseAmount', { n: index + 1 })}
+                isOpen={openAdjustmentId === `additional-${index}`}
+                onToggle={(open) => setOpenAdjustmentId(open ? `additional-${index}` : '')}
               />
             </label>
-            <IconButton label={`${t('budget.remove')} ${t('budget.expenseType', { n: index + 1 })}`} onClick={() => remove(index)} />
+            <IconButton disabled={disabled} label={`${t('budget.remove')} ${t('budget.expenseType', { n: index + 1 })}`} onClick={() => remove(index)} />
           </div>
         ))}
       </div>
@@ -302,11 +322,12 @@ function EditableRows({ title, addLabel, rows, nameField, amountField, nameLabel
   );
 }
 
-function IncrementAmount({ value, onChange, label }) {
+function IncrementAmount({ value, onChange, label, disabled = false, isOpen = false, onToggle = () => {}, dataTestId }) {
   const { t } = useI18n();
-  const [isOpen, setIsOpen] = useState(false);
   const [operation, setOperation] = useState('add');
   const [adjustment, setAdjustment] = useState('');
+  const [popoverPosition, setPopoverPosition] = useState(null);
+  const triggerRef = useRef(null);
   const currentValue = Number(value || 0);
   const hasValue = value !== '' && value !== null && value !== undefined;
 
@@ -321,27 +342,43 @@ function IncrementAmount({ value, onChange, label }) {
     const nextValue = operation === 'add' ? currentValue + amount : Math.max(0, currentValue - amount);
     onChange(String(nextValue));
     setAdjustment('');
-    setIsOpen(false);
+    onToggle(false);
   };
+
+  useLayoutEffect(() => {
+    if (!isOpen || !triggerRef.current) return undefined;
+    const updatePosition = () => {
+      const rect = triggerRef.current?.getBoundingClientRect();
+      if (rect) setPopoverPosition({ left: Math.max(12, Math.min(rect.left, window.innerWidth - Math.min(280, window.innerWidth - 24) - 12)), top: rect.bottom + 8, width: Math.min(280, window.innerWidth - 24) });
+    };
+    updatePosition();
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', updatePosition, true);
+    return () => {
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition, true);
+    };
+  }, [isOpen]);
 
   return (
     <div className="increment-amount">
       <button
         className={`amount-trigger ${hasValue ? '' : 'amount-trigger--empty'}`.trim()}
         type="button"
+        ref={triggerRef}
         aria-expanded={isOpen}
         aria-label={`${label}: ${hasValue ? formatCurrency(currentValue) : t('budget.addAmount')}`}
-        data-testid={label === 'Efectivo' ? 'budget-editor-cash' : label === t('budget.savings') ? 'budget-editor-savings' : undefined}
-        onClick={() => setIsOpen((open) => !open)}
+        data-testid={dataTestId ?? (label === 'Efectivo' ? 'budget-editor-cash' : label === t('budget.savings') ? 'budget-editor-savings' : undefined)}
+        disabled={disabled} onClick={() => onToggle(!isOpen)}
       >
         {hasValue ? formatCurrency(currentValue) : t('budget.addAmount')}
         <Plus size={16} />
       </button>
-      {isOpen ? (
-        <form className="increment-popover" onSubmit={applyAdjustment}>
+      {isOpen && popoverPosition ? createPortal(
+        <form className="increment-popover increment-popover--portal" style={popoverPosition} onSubmit={applyAdjustment}>
           <div className="increment-popover__header">
             <strong>{t('budget.adjustAmount')}</strong>
-            <button type="button" className="increment-popover__close" onClick={() => setIsOpen(false)} aria-label={t('budget.cancel')}>
+            <button type="button" className="increment-popover__close" onClick={() => onToggle(false)} aria-label={t('budget.cancel')}>
               ×
             </button>
           </div>
@@ -369,8 +406,7 @@ function IncrementAmount({ value, onChange, label }) {
           <button className="button button--primary increment-popover__submit" type="submit">
             {t('budget.applyAdjustment')}
           </button>
-        </form>
-      ) : null}
+        </form>, document.body) : null}
     </div>
   );
 }
