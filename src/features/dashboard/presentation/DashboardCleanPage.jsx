@@ -1,12 +1,7 @@
 import {
-  CarFront,
-  Home,
   Plus,
   ReceiptText,
-  ShoppingCart,
   TrendingUp,
-  WalletCards,
-  Zap,
 } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { Button } from '../../../shared/presentation/Button.jsx';
@@ -19,30 +14,14 @@ import * as budgetRepository from '../../budgets/infrastructure/budgetRepository
 import { DashboardChart } from './DashboardChart.jsx';
 import { formatCurrency } from '../../../shared/i18n/currency.js';
 
-const chartInitialState = [
-  { month: 'Enero', income: 0, expenses: 0 },
-  { month: 'Febrero', income: 0, expenses: 0 },
-  { month: 'Marzo', income: 0, expenses: 0 },
-  { month: 'Abril', income: 0, expenses: 0 },
-  { month: 'Mayo', income: 0, expenses: 0},
-  { month: 'Junio', income: 0, expenses: 0 },
-  { month: 'Julio', income: 0, expenses: 0 },
-  { month: 'Agosto', income: 0, expenses: 0 },
-  { month: 'Septiembre', income: 0, expenses: 0 },
-  { month: 'Octubre', income: 0, expenses: 0 },
-  { month: 'Noviembre', income: 0, expenses: 0 },
-  { month: 'Diciembre', income: 0, expenses: 0 },
-];
-
 export function DashboardCleanPage() {
   const { userId } = useParams();
   const { t } = useI18n();
   const { token, user } = useAuth();
   const [ budgets, setBudgets ] = useState();
-  const [ status, setStatus ] = useState({ loading: false, error: '' });
+  const [ status, setStatus ] = useState({ loading: true, error: '' });
   const [ totals, setTotals ] = useState({ income: 0, savings: 0, fixedExpenses: 0, additionalExpenses: 0, available: 0 });
-  const [ chart, setChart ] = useState(chartInitialState);
-  const [ goals, setGoals ] = useState({ budgets: null });
+  const [ chart, setChart ] = useState([]);
 
   const effectiveUserId = userId === 'me' ? user?.id : userId;
 
@@ -101,8 +80,8 @@ export function DashboardCleanPage() {
 
         <div className="finance-dashboard__grid">
           <div className="finance-dashboard__main-column">
-            {status.error !== '' && <p>Error:{status.error}</p>}
-            {status.loading && <p>Loading...</p>}
+            {status.error !== '' && <p role="alert">{status.error}</p>}
+            {status.loading && <p role="status">{t('dashboard.loading')}</p>}
             {!status.loading && 
               <section className="finance-card finance-overview">
                 <div className="finance-card__heading">
@@ -112,7 +91,7 @@ export function DashboardCleanPage() {
                     <span><i className="finance-legend__dot finance-legend__dot--expense" /> {t('dashboard.expenses')}</span>
                   </div>
                 </div>
-                <div className="finance-chart" aria-label="Income and expenses by day">
+                <div className="finance-chart" aria-label={t('dashboard.chartAccessible')}>
                   {/*chart.map(([day, income, expenses]) => (
                     <div className="finance-chart__day" key={day}>
                       <div className="finance-chart__bars">
@@ -131,11 +110,13 @@ export function DashboardCleanPage() {
               </section>
             }
             <section className="finance-budgets">
-              <div className="finance-section-heading"><h2>All Budgets</h2><Link to={`/app/users/${userId}/budgets`}>View All</Link></div>
-              { goals.budgets !== null && <div className="finance-budget-cards">
-                <BudgetCard icon={<Home size={22} />} title="Household" description="Rent, utilities, and groceries" spent="$2,450" total="$3,000" progress={82} active />
-                <BudgetCard icon={<CarFront size={22} />} title="Transport" description="Fuel, insurance, and transit" spent="$380" total="$500" progress={76} />
-              </div> }
+              <div className="finance-section-heading"><h2>{t('dashboard.budgetsTitle')}</h2><Link to={`/app/users/${userId}/budgets`}>{t('dashboard.viewAll')}</Link></div>
+              {budgets?.length ? <div className="finance-budget-cards">{budgets.map((budget) => {
+                const summary = calculateBudgetSummary(budget);
+                const totalExpenses = summary.fixedExpenses + summary.additionalExpenses;
+                const progress = summary.income > 0 ? Math.min(100, Math.round(totalExpenses / summary.income * 100)) : 0;
+                return <BudgetCard key={budget._id ?? `${budget.year}-${budget.month}`} title={`${budget.month} ${budget.year}`} description={t('dashboard.budgetPeriod')} spent={formatCurrency(totalExpenses)} total={formatCurrency(summary.income)} progress={progress} t={t} />;
+              })}</div> : <p className="suite-empty-state">{t('budgets.empty')}</p>}
             </section>
           </div>
 
@@ -148,10 +129,8 @@ export function DashboardCleanPage() {
               <p>{t('dashboard.remaining')}: {formatCurrency(totals.available)}</p>
             </section>
             <section className="finance-card finance-transactions">
-              <h2>Recent Transactions</h2>
-              <Transaction icon={<ShoppingCart size={18} />} title="Whole Foods" date="Today, 2:45 PM" amount="-$142.30" />
-              <Transaction icon={<WalletCards size={18} />} title="Salary Deposit" date="Yesterday" amount="+$4,200.00" positive />
-              <Transaction icon={<Zap size={18} />} title="Utility Bill" date="Feb 14, 2024" amount="-$84.15" />
+              <h2>{t('dashboard.recentTransactions')}</h2>
+              <p className="suite-empty-state">{t('dashboard.emptyTransactions')}</p>
             </section>
           </aside>
         </div>
@@ -164,10 +143,6 @@ function SummaryWidget({ icon, label, value, tone }) {
   return <article className={`finance-summary-widget finance-summary-widget--${tone}`}><span>{icon}</span><div><small>{label}</small><strong>{value}</strong></div></article>;
 }
 
-function BudgetCard({ icon, title, description, spent, total, progress, active = false }) {
-  return <article className="finance-budget-card"><div className="finance-budget-card__top"><span className="finance-budget-card__icon">{icon}</span><span className="finance-budget-card__status">{active ? 'ACTIVE' : '3 DAYS LEFT'}</span></div><h3>{title}</h3><p>{description}</p><div className="finance-budget-card__amount"><span>{spent} spent</span><small>of {total}</small></div><div className="finance-progress"><span style={{ width: `${progress}%` }} /></div></article>;
-}
-
-function Transaction({ icon, title, date, amount, positive = false }) {
-  return <div className="finance-transaction"><span className="finance-transaction__icon">{icon}</span><div><strong>{title}</strong><small>{date}</small></div><b className={positive ? 'positive' : ''}>{amount}</b></div>;
+function BudgetCard({ title, description, spent, total, progress, t }) {
+  return <article className="finance-budget-card"><div className="finance-budget-card__top"><span className="finance-budget-card__icon"><ReceiptText size={22} /></span><span className="finance-budget-card__status">{t('dashboard.budgetPeriod')}</span></div><h3>{title}</h3><p>{description}</p><div className="finance-budget-card__amount"><span>{spent} {t('dashboard.spent')}</span><small>{t('dashboard.of')} {total}</small></div><div className="finance-progress"><span style={{ width: `${progress}%` }} /></div></article>;
 }

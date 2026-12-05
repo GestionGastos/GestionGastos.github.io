@@ -6,34 +6,29 @@ import { useMemo, useState } from "react";
 import { GoalCard } from "./GoalCard";
 import { SelectMonth } from "../../../shared/presentation/SelectMonth";
 
-const monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
-
 export const GoalFormModal = ({ onClose, onSubmit, initialGoal = null }) => {
     const currentDate = getCurrentDate();
-    const { t } = useI18n();
+    const { t, locale } = useI18n();
     const [step, setStep] = useState(initialGoal ? 1 : 0);
     const [message, setMessage] = useState("");
     const [isSaving, setIsSaving] = useState(false);
     const [ goal, setGoal ] = useState(() => initialGoal ? { ...initialGoal, value: String(initialGoal.value ?? ''), current: Number(initialGoal.current) || 0, objective_date: initialGoal.objective_date ? new Date(initialGoal.objective_date).toISOString().slice(0, 10) : '', month: initialGoal.month ?? '' } : { name: "", type: "", subtype: "", value: "", current: 0, objective_date: "", month: "", status: "pending", created_at: currentDate });
     const [ goalError, setGoalError ] = useState({ name: "", type: "", subtype: "", value: "" })
 
-    const steps = useMemo(() => ['Tipo Meta', 'Valores', 'Confirmar']);
+    const steps = useMemo(() => t('goal.form.steps'));
+    const monthNames = useMemo(() => Array.from({ length: 12 }, (_, month) => new Intl.DateTimeFormat(locale === 'en' ? 'en-US' : 'es-CO', { month: 'long' }).format(new Date(2020, month, 1))), [locale]);
 
     const goalType = useMemo(() => [
-        { name: 'ahorro', value: 'saving', description: 'goal.saving.description' },
-        { name: 'viaje', value: 'travel', description: 'goal.travel.description' },
-        { name: 'presupuesto', value: 'budget', description: 'goal.budget.description' },
-        { name: 'Fondo Emergencia', value: 'emergency', description: 'goal.emergency.description' },
-        { name: 'inversion', value: 'investment', description: 'goal.investment.description' }
+        { value: 'saving', description: 'goal.saving.description' },
+        { value: 'travel', description: 'goal.travel.description' },
+        { value: 'budget', description: 'goal.budget.description' },
+        { value: 'emergency', description: 'goal.emergency.description' },
+        { value: 'investment', description: 'goal.investment.description' }
     ]);
 
     const goalSubType = useMemo(() => [
-        { name: "renta", value: 'rent' },
-        { name: "servicios", value: 'utilities' },
-        { name: "internet", value: "internet" },
-        { name: "mercado", value: "groceries" },
-        { name: "transporte", value: "transportation" },
-        { name: "educacion", value: "education" }
+        { value: 'rent' }, { value: 'utilities' }, { value: 'internet' },
+        { value: 'groceries' }, { value: 'transportation' }, { value: 'education' }
     ]);
 
     const selectType = (e) => {
@@ -48,13 +43,13 @@ export const GoalFormModal = ({ onClose, onSubmit, initialGoal = null }) => {
     const completeStep = (index) => {
         if (step === 0 || index === 1) {
            if (goal.type === '') {
-                setGoalError({ ...goalError, type: "Debe seleccionar un tipo" });
+                setGoalError({ ...goalError, type: t('goal.form.selectTypeError') });
                 return;
            }
 
            if (goal.type === 'budget') {
                 if (goal.subtype === '') {
-                    setGoalError({ ...goalError, subtype: "Debe seleccionar un subtipo" });
+                    setGoalError({ ...goalError, subtype: t('goal.form.selectSubtypeError') });
                 }
            }
         }
@@ -62,17 +57,17 @@ export const GoalFormModal = ({ onClose, onSubmit, initialGoal = null }) => {
         if (step === 1 || index === 2) {
             let valid = true;
             if (goal.name === '') {
-                setGoalError({ ...goalError, name: "Debe ingresar un nombre"});
+                setGoalError({ ...goalError, name: t('goal.form.nameError')});
                 valid = false;
             }
 
             if (goal.value === '' || !Number.isFinite(Number(goal.value)) || Number(goal.value) < 0) {
-                setGoalError({ ...goalError, value: "Debe asignar un valor"});
+                setGoalError({ ...goalError, value: t('goal.form.valueError')});
                 valid = false;
             }
 
-            if (goal.type === 'budget' && !goal.month) { setGoalError((current) => ({ ...current, month: 'Debe seleccionar el mes' })); valid = false; }
-            if (goal.type !== 'budget' && !goal.objective_date) { setGoalError((current) => ({ ...current, objective_date: 'Debe indicar una fecha objetivo' })); valid = false; }
+            if (goal.type === 'budget' && !goal.month) { setGoalError((current) => ({ ...current, month: t('goal.form.monthError') })); valid = false; }
+            if (goal.type !== 'budget' && !goal.objective_date) { setGoalError((current) => ({ ...current, objective_date: t('goal.form.dateError') })); valid = false; }
 
             if (!valid) {
                 return;
@@ -93,7 +88,7 @@ export const GoalFormModal = ({ onClose, onSubmit, initialGoal = null }) => {
         <Modal>
             <div className="modal-heading">
                 <div>
-                    <p className="eyebrow">{initialGoal ? 'Editar meta' : 'Crear Meta'}</p>
+                    <p className="eyebrow">{initialGoal ? t('goal.form.edit') : t('goal.form.create')}</p>
                     <h2>{steps[step]}</h2>
                 </div>
                 <Button type="button" variant="ghost" onClick={onClose} aria-label={t('budget.cancel')}>
@@ -113,22 +108,22 @@ export const GoalFormModal = ({ onClose, onSubmit, initialGoal = null }) => {
                         <>
                             <h4>{message}</h4>
                             <label>
-                                Tipo Meta
+                                {t('goal.form.type')}
                                 <select onChange={(e) => selectType(e) }>
-                                    <option value="">Tipo Meta</option>
+                                    <option value="">{t('goal.form.chooseType')}</option>
                                     {goalType.map((type, index) => (
-                                        <option key={index} value={type.value}>{type.name}</option>
+                                        <option key={index} value={type.value}>{t(`goal.form.goalTypes.${type.value}`)}</option>
                                     ))}
                                 </select>
                                 <small>{ goalError.type }</small>
                             </label>
                             { goal.type === 'budget' &&
                                 <label>
-                                    Subtipo Meta
+                                    {t('goal.form.subtype')}
                                     <select onChange={(e) => selectSubtype(e) }>
-                                        <option value="">Suptipo</option>
+                                        <option value="">{t('goal.form.chooseSubtype')}</option>
                                         { goalSubType.map((type, index) => (
-                                            <option key={index} value={type.value}>{type.name}</option>
+                                            <option key={index} value={type.value}>{t(`goal.form.subtypes.${type.value}`)}</option>
                                         ))}
                                     </select>
                                 </label>
@@ -148,7 +143,7 @@ export const GoalFormModal = ({ onClose, onSubmit, initialGoal = null }) => {
                         </Button>
                     ) : (
                         <Button type="button" disabled={isSaving} onClick={save}>
-                            Guardar
+                            {t('goal.form.save')}
                         </Button>
                     )}
                 </div>
@@ -162,18 +157,18 @@ const SecondForm = ({ goal, setGoal, goalError }) => {
         <>
             <div className="two-column">
                 <label>
-                    Nombre
+                    {t('goal.form.name')}
                     <input type="text" value={goal.name} onChange={(e) => setGoal({ ...goal, name: e.target.value })}/>
                     <small>{ goalError.name }</small>
                 </label>
                 
                 <label>
-                    Valor
+                    {t('goal.form.value')}
                     <input type="number" value={goal.value} onChange={(e) => setGoal({ ...goal, value: e.target.value })}/>
                     <small>{ goalError.value }</small>
                 </label>
             </div>
-            {goal.type === 'budget' ? <label>Mes<input type="month" value={goal.month ? `${goal.objective_date?.slice(0,4) || new Date().getFullYear()}-${String(monthNames.indexOf(goal.month) + 1).padStart(2,'0')}` : ''} onChange={(event) => { const [year, month] = event.target.value.split('-'); setGoal({ ...goal, month: monthNames[Number(month) - 1], objective_date: `${year}-${month}-01` }); }} required /><small>{goalError.month}</small></label> : <label>Fecha objetivo<input type="date" value={goal.objective_date} onChange={(e) => setGoal({ ...goal, objective_date: e.target.value })} required /><small>{goalError.objective_date}</small></label>}
+            {goal.type === 'budget' ? <label>{t('goal.form.month')}<input type="month" value={goal.objective_date?.slice(0, 7) || ''} onChange={(event) => { const [year, month] = event.target.value.split('-'); setGoal({ ...goal, month: monthNames[Number(month) - 1], objective_date: `${year}-${month}-01` }); }} required /><small>{goalError.month}</small></label> : <label>{t('goal.form.targetDate')}<input type="date" value={goal.objective_date} onChange={(e) => setGoal({ ...goal, objective_date: e.target.value })} required /><small>{goalError.objective_date}</small></label>}
         </>
     );
 }

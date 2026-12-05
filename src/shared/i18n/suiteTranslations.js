@@ -110,7 +110,7 @@ Object.assign(suiteEs.homesync.shopping, { expenseType: 'Categoría de gasto', c
 Object.assign(suiteEs.homesync.shopping, { noInvoiceSync: 'La sincronización crea la factura en el backend y bloquea la lista para evitar cambios.', backendLimits: 'Las listas pagadas se convierten en facturas desde el backend; las listas sincronizadas quedan bloqueadas.' });
 Object.assign(suiteEs.homesync.chores, {
   loadError: 'No se pudieron cargar los quehaceres.', saveError: 'No se pudo guardar el quehacer; no se aplicaron cambios locales.', deleted: 'Quehacer eliminado.',
-  household: 'Hogar', deadline: 'Fecha límite', priorityBanner: 'Prioridad pendiente: {title}.', moved: { ...suiteEs.homesync.chores.moved, pending: 'Tarea devuelta a pendientes.' },
+  household: 'Hogar', deadline: 'Fecha límite', personSaveError: 'No se pudo guardar a la persona asignada.', priorityBanner: 'Prioridad pendiente: {title}.', empty: 'Aún no hay quehaceres registrados.', updated: 'Quehacer actualizado.', statsFootnote: 'Conteo de tareas registradas', moved: { ...suiteEs.homesync.chores.moved, pending: 'Tarea devuelta a pendientes.' },
 });
 suiteEs.receivable.client = 'Cliente / restaurante';
 suiteEs.receivable.service = 'Servicio prestado';
@@ -131,8 +131,12 @@ Object.assign(suiteEn.homesync, { outings: { count: 'Plans this month', estimate
 Object.assign(suiteEn.preferences, { restDuration: 'Rest between exercises', seconds: 'seconds', restLocalOnly: 'This preference is stored on this device; the backend does not yet provide a personal rest-duration field.' });
 Object.assign(suiteEn.homesync.chores, {
   loadError: 'Could not load chores.', saveError: 'Could not save this chore; no local changes were applied.', deleted: 'Chore deleted.',
-  household: 'Household', deadline: 'Deadline', priorityBanner: 'Pending priority: {title}.', moved: { ...suiteEn.homesync.chores.moved, pending: 'Task moved back to pending.' },
+  household: 'Household', deadline: 'Deadline', personSaveError: 'Could not save the assigned person.', priorityBanner: 'Pending priority: {title}.', empty: 'There are no chores yet.', updated: 'Chore updated.', statsFootnote: 'Count of recorded tasks', moved: { ...suiteEn.homesync.chores.moved, pending: 'Task moved back to pending.' },
 });
+Object.assign(suiteEs.services.form, { updated: 'Tarea actualizada en el servidor.', deleted: 'Tarea eliminada del servidor.', saveError: 'No se pudo guardar la tarea en el servidor. Revisa los datos e inténtalo de nuevo.', loadError: 'No se pudieron cargar las tareas del servidor.' });
+Object.assign(suiteEn.services.form, { updated: 'Task updated on the server.', deleted: 'Task deleted from the server.', saveError: 'Could not save the task on the server. Check the details and try again.', loadError: 'Could not load tasks from the server.' });
+Object.assign(suiteEs.services.fitpulse, { durationSeconds: 'Duración (segundos)' });
+Object.assign(suiteEn.services.fitpulse, { durationSeconds: 'Duration (seconds)' });
 Object.assign(suiteEs.landingSuite, {
   connected: 'Tus herramientas, en un mismo espacio', connectedText: 'Cada módulo guarda su información en tu cuenta. Las sincronizaciones entre módulos aún no están disponibles.',
   autoSync: 'Registro por módulo', syncTitle: 'Organiza tus gastos de compra', syncText: 'Crea la lista de compras y registra sus artículos. La vinculación automática con presupuestos y facturas está pendiente.',

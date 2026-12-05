@@ -46,6 +46,7 @@ export function HomeSyncShoppingPage() {
       const mapped = records.map((list) => ({ id: list._id, name: list.name, count: list.items?.length ?? 0, category: 'Home', establishment: list.establishment?._id ?? list.establishment, establishmentNit: list.establishmentNit, status: list.status, expenseType: list.expenseType?._id ?? list.expenseType, invoice: list.invoice }));
       setLists(mapped);
       setActiveList(mapped[0]?.id ?? '');
+      setListState({ status: mapped[0]?.status ?? 'pending', expenseType: mapped[0]?.expenseType ?? '', invoice: mapped[0]?.invoice ?? null, establishmentNit: mapped[0]?.establishmentNit ?? '' });
       if (!mapped.length) setItems([]);
     }).catch(() => {});
     return () => { active = false; };
@@ -118,11 +119,15 @@ export function HomeSyncShoppingPage() {
 
   const submitPaid = async (event) => {
     event.preventDefault(); const nit = String(new FormData(event.currentTarget).get('nit') || '').trim();
-    try { const response = await markShoppingListPaid(token, activeList, nit); setListState((current) => ({ ...current, status: response?.list?.status ?? 'paid', establishmentNit: nit })); setLists((current) => current.map((list) => list.id === activeList ? { ...list, status: 'paid', establishmentNit: nit } : list)); setPaidModal(false); setNotice(t('homesync.shopping.markedPaid')); }
+    if (!isMongoId(activeList) || busy) return;
+    setBusy(true);
+    try { const response = await markShoppingListPaid(token, activeList, nit); const savedList = response?.list ?? await getShoppingList(token, activeList); if (!savedList) throw new Error('Shopping list could not be confirmed'); setListState((current) => ({ ...current, status: savedList.status ?? 'paid', establishmentNit: savedList.establishmentNit ?? nit })); setLists((current) => current.map((list) => list.id === activeList ? { ...list, status: savedList.status ?? 'paid', establishmentNit: savedList.establishmentNit ?? nit } : list)); setPaidModal(false); setNotice(t('homesync.shopping.markedPaid')); }
     catch { setNotice(t('homesync.shopping.listSaveError')); }
+    finally { setBusy(false); }
   };
-  const synchronize = async () => { try { const response = await synchronizeShoppingList(token, activeList); const invoice = response?.list?.invoice; setListState((current) => ({ ...current, status: 'synced', invoice })); setLists((current) => current.map((list) => list.id === activeList ? { ...list, status: 'synced', invoice } : list)); setNotice(t('homesync.shopping.synced')); }
+  const synchronize = async () => { if (!isMongoId(activeList) || busy || listState.status !== 'paid') return; setBusy(true); try { const response = await synchronizeShoppingList(token, activeList); const savedList = response?.list ?? await getShoppingList(token, activeList); const invoice = savedList?.invoice ?? response?.invoice; if (!invoice) throw new Error('The server did not return a linked invoice'); const status = savedList?.status ?? 'synced'; setListState((current) => ({ ...current, status, invoice })); setLists((current) => current.map((list) => list.id === activeList ? { ...list, status, invoice } : list)); setNotice(t('homesync.shopping.synced')); }
     catch { setNotice(t('homesync.shopping.syncError')); }
+    finally { setBusy(false); }
   };
   const isSynced = listState.status === 'synced';
 
@@ -137,7 +142,7 @@ export function HomeSyncShoppingPage() {
           </div>
           <div className="suite-header-actions">
             {listState.status === 'pending' && activeList && isMongoId(activeList) ? <button className="suite-button suite-button--secondary" type="button" onClick={() => setPaidModal(true)} disabled={busy}><CreditCard size={17} />{t('homesync.shopping.markPaid')}</button> : null}
-            {listState.status === 'paid' ? <button className="suite-button suite-button--secondary" type="button" onClick={synchronize}><RefreshCw size={17} />{t('homesync.shopping.syncInvoice')}</button> : null}
+            {listState.status === 'paid' ? <button className="suite-button suite-button--secondary" type="button" onClick={synchronize} disabled={busy}><RefreshCw size={17} />{t('homesync.shopping.syncInvoice')}</button> : null}
             {activeList && isMongoId(activeList) && !isSynced ? <button className="suite-button suite-button--secondary" type="button" onClick={() => { const list = lists.find((entry) => entry.id === activeList); if (list) removeList(list); }} disabled={busy}><Trash2 size={17} />{t('homesync.shopping.deleteList')}</button> : null}
             <button className="suite-button suite-button--primary" type="button" onClick={createList}><Plus size={18} />{t('homesync.shopping.createList')}</button>
           </div>
@@ -147,7 +152,7 @@ export function HomeSyncShoppingPage() {
         {activeList ? <p className="suite-notice" role="status">{t(`homesync.shopping.status${listState.status === 'synced' ? 'Synced' : listState.status === 'paid' ? 'Paid' : 'Pending'}`)}{listState.invoice ? ` · ${t('homesync.shopping.invoice')}: ${String(listState.invoice).slice(-8)}` : ''}</p> : null}
 
         <div className="suite-list-tabs" role="tablist" aria-label={t('homesync.shopping.lists')}>
-          {lists.map((list) => <button key={list.id} type="button" role="tab" aria-selected={activeList === list.id} onClick={() => setActiveList(list.id)}><ShoppingCart size={17} /><span>{list.name}</span><small>{list.count} {t('homesync.shopping.items')}</small></button>)}
+          {lists.map((list) => <button key={list.id} type="button" role="tab" aria-selected={activeList === list.id} onClick={() => { setActiveList(list.id); setListState({ status: list.status ?? 'pending', expenseType: list.expenseType ?? '', invoice: list.invoice ?? null, establishmentNit: list.establishmentNit ?? '' }); }}><ShoppingCart size={17} /><span>{list.name}</span><small>{list.count} {t('homesync.shopping.items')}</small></button>)}
           <button type="button" onClick={createList}><CirclePlus size={17} />{t('homesync.shopping.newList')}</button>
         </div>
 

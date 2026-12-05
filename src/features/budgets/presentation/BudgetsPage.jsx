@@ -65,7 +65,6 @@ export function BudgetsPage() {
       <main className="dashboard module-page module-page--budgets">
         <section className="dashboard-heading">
           <div>
-            <p className="eyebrow">User ID: {effectiveUserId}</p>
             <h1>{t('budget.title')}</h1>
             <p>{t('budget.subtitle')}</p>
           </div>
@@ -75,7 +74,7 @@ export function BudgetsPage() {
         </section>
 
         {status.error ? <p className="form-error">{status.error}</p> : null}
-        {status.loading ? <p className="muted">Cargando...</p> : null}
+        {status.loading ? <p className="muted">{t('dashboard.loading')}</p> : null}
 
         {!status.loading ? (
           <div className="dashboard-grid">

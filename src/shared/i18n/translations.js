@@ -3,6 +3,12 @@ import { suiteEn, suiteEs } from './suiteTranslations.js';
 export const translations = {
   es: {
     ...suiteEs,
+    fitpulse: suiteEs.services.fitpulse,
+    taskflow: {
+      status: 'Estado', pending: 'Pendiente', inProgress: 'En progreso', completed: 'Completada', all: 'Todas', priority: 'Prioridad',
+      high: 'Alta', medium: 'Media', low: 'Baja', today: 'Tareas de hoy', completedWeek: 'Completadas esta semana', deadline: 'Fecha límite',
+    },
+    budgets: { empty: 'Aún no hay presupuestos registrados.' },
     appName: 'LifeSync',
     nav: {
       home: 'Inicio',
@@ -120,6 +126,7 @@ export const translations = {
       stepCurrent: 'actual',
       stepPending: 'pendiente',
       expenseType: 'Tipo de gasto {n}',
+      selectExpenseType: 'Selecciona el tipo de gasto',
       expenseAmount: 'Monto del gasto {n}',
       tagN: 'Etiqueta {n}',
       nextExpenses: 'Siguiente: gastos',
@@ -144,7 +151,7 @@ export const translations = {
       title: 'Bienvenido a FinTrack',
       subtitle: 'Toma las riendas de tu futuro financiero gracias a un seguimiento preciso y a análisis automatizados.',
       caption: 'Ten una vista clara de tu salud financiera y toma decisiones con confianza.',
-      cityAlt: 'Panorámica urbana al atardecer', overview: 'Resumen de presupuestos', income: 'Ingresos', expenses: 'Gastos', totalIncome: 'Ingresos totales', totalExpenses: 'Gastos totales', goals: 'Metas recientes', viewAll: 'Ver todas', of: 'de', emptyGoals: 'Aún no hay metas o presupuestos.', health: 'Salud financiera', onTrack: 'En buen camino', review: 'Revisar presupuesto', healthDescription: 'Indicador calculado a partir de tus ingresos y gastos registrados.', monthlySummary: 'RESUMEN FINANCIERO', remaining: 'Disponible estimado', recentTransactions: 'Transacciones recientes', emptyTransactions: 'Aún no hay transacciones.', viewInvoices: 'Ver facturas',
+      cityAlt: 'Panorámica urbana al atardecer', overview: 'Resumen de presupuestos', income: 'Ingresos', expenses: 'Gastos', totalIncome: 'Ingresos totales', totalExpenses: 'Gastos totales', goals: 'Metas recientes', viewAll: 'Ver todas', of: 'de', emptyGoals: 'Aún no hay metas o presupuestos.', health: 'Salud financiera', onTrack: 'En buen camino', review: 'Revisar presupuesto', healthDescription: 'Indicador calculado a partir de tus ingresos y gastos registrados.', monthlySummary: 'RESUMEN FINANCIERO', remaining: 'Disponible estimado', recentTransactions: 'Transacciones recientes', emptyTransactions: 'Aún no hay transacciones.', viewInvoices: 'Ver facturas', budgetsTitle: 'Todos los presupuestos', budgetPeriod: 'Presupuesto guardado', spent: 'Gastado', chartAccessible: 'Ingresos y gastos por mes', loading: 'Cargando…',
     },
     invoice: {
       eyebrow: 'Módulo Contable • Tiempo Real',
@@ -162,7 +169,7 @@ export const translations = {
       filters: { title: 'Filtrar facturas', all: 'Todas', processed: 'Procesadas', pending: 'Pendientes', failed: 'Fallidas' },
       table: { invoice: 'Factura', supplier: 'Proveedor / Emisor', category: 'Categoría', due: 'Vencimiento', amount: 'Monto', status: 'Estado', actions: 'Acciones' },
       status: { processed: 'Procesada', pending: 'Pendiente', failed: 'Fallida' },
-      actions: { approve: 'Aprobar', retry: 'Reintentar', download: 'Descargar PDF', options: 'Opciones' },
+      actions: { approve: 'Aprobar', retry: 'Reintentar', download: 'Descargar PDF', options: 'Opciones', delete: 'Eliminar' },
       metrics: {
         processed: 'Total Procesadas', processedDetail: '128 facturas liquidadas', pending: 'Pendientes de Pago', pendingDetail: 'Conciliación manual', pendingBadge: '14 en cola', failed: 'Facturas Fallidas', failedDetail: '3 con error bancario/SAT', failedBadge: 'Atención inmediata', ocr: 'Tiempo Medio OCR', ocrDetail: '99.4% precisión en lectura', ocrBadge: 'Motor IA Activo', seconds: 'segundos',
       },
@@ -176,6 +183,7 @@ export const translations = {
       saving: {
         description: "Crea una meta de ahorro, se recomiendas el 20% de tus ingresos"
       },
+      form: { steps: ['Tipo de meta', 'Valores', 'Confirmar'], edit: 'Editar meta', create: 'Crear meta', type: 'Tipo de meta', subtype: 'Subtipo', chooseType: 'Selecciona un tipo', chooseSubtype: 'Selecciona un subtipo', name: 'Nombre', value: 'Valor', month: 'Mes', targetDate: 'Fecha objetivo', save: 'Guardar', selectTypeError: 'Debes seleccionar un tipo', selectSubtypeError: 'Debes seleccionar un subtipo', nameError: 'Debes ingresar un nombre', valueError: 'Debes asignar un valor', monthError: 'Debes seleccionar el mes', dateError: 'Debes indicar una fecha objetivo', dateLabel: 'Fecha objetivo:', completedPercent: '% completado', addAmount: 'Añadir monto', editLabel: 'Editar {name}', deleteLabel: 'Eliminar {name}', goalTypes: { saving: 'Ahorro', travel: 'Viaje', budget: 'Presupuesto', emergency: 'Fondo de emergencia', investment: 'Inversión' }, subtypes: { rent: 'Arriendo', utilities: 'Servicios', internet: 'Internet', groceries: 'Mercado', transportation: 'Transporte', education: 'Educación' } },
       travel: {
         description: "Comienza a ahorrar para ese viaje que tanto deseas"
       },
@@ -216,6 +224,12 @@ export const translations = {
   },
   en: {
     ...suiteEn,
+    fitpulse: suiteEn.services.fitpulse,
+    taskflow: {
+      status: 'Status', pending: 'Pending', inProgress: 'In progress', completed: 'Completed', all: 'All', priority: 'Priority',
+      high: 'High', medium: 'Medium', low: 'Low', today: "Today's tasks", completedWeek: 'Completed this week', deadline: 'Due date',
+    },
+    budgets: { empty: 'There are no budgets yet.' },
     appName: 'LifeSync',
     nav: {
       home: 'Home',
@@ -333,6 +347,7 @@ export const translations = {
       stepCurrent: 'current',
       stepPending: 'pending',
       expenseType: 'Expense type {n}',
+      selectExpenseType: 'Select an expense type',
       expenseAmount: 'Expense amount {n}',
       tagN: 'Tag {n}',
       nextExpenses: 'Next: expenses',
@@ -357,7 +372,7 @@ export const translations = {
       title: 'Welcome to FinTrack',
       subtitle: 'Take command of your financial future with precision tracking and automated insights.',
       caption: 'A clear view of your financial health to make confident decisions.',
-      cityAlt: 'City skyline at dusk', overview: 'Budget overview', income: 'Income', expenses: 'Expenses', totalIncome: 'Total income', totalExpenses: 'Total expenses', goals: 'Recent goals', viewAll: 'View all', of: 'of', emptyGoals: 'There are no goals or budgets yet.', health: 'Financial health', onTrack: 'On track', review: 'Review budget', healthDescription: 'Indicator calculated from your recorded income and expenses.', monthlySummary: 'FINANCIAL SUMMARY', remaining: 'Estimated available', recentTransactions: 'Recent transactions', emptyTransactions: 'There are no transactions yet.', viewInvoices: 'View invoices',
+      cityAlt: 'City skyline at dusk', overview: 'Budget overview', income: 'Income', expenses: 'Expenses', totalIncome: 'Total income', totalExpenses: 'Total expenses', goals: 'Recent goals', viewAll: 'View all', of: 'of', emptyGoals: 'There are no goals or budgets yet.', health: 'Financial health', onTrack: 'On track', review: 'Review budget', healthDescription: 'Indicator calculated from your recorded income and expenses.', monthlySummary: 'FINANCIAL SUMMARY', remaining: 'Estimated available', recentTransactions: 'Recent transactions', emptyTransactions: 'There are no transactions yet.', viewInvoices: 'View invoices', budgetsTitle: 'All budgets', budgetPeriod: 'Saved budget', spent: 'Spent', chartAccessible: 'Income and expenses by month', loading: 'Loading…',
     },
     invoice: {
       eyebrow: 'Accounting Module • Real Time',
@@ -375,7 +390,7 @@ export const translations = {
       filters: { title: 'Filter invoices', all: 'All', processed: 'Processed', pending: 'Pending', failed: 'Failed' },
       table: { invoice: 'Invoice', supplier: 'Supplier / Issuer', category: 'Category', due: 'Due date', amount: 'Amount', status: 'Status', actions: 'Actions' },
       status: { processed: 'Processed', pending: 'Pending', failed: 'Failed' },
-      actions: { approve: 'Approve', retry: 'Retry', download: 'Download PDF', options: 'Options' },
+      actions: { approve: 'Approve', retry: 'Retry', download: 'Download PDF', options: 'Options', delete: 'Delete' },
       metrics: {
         processed: 'Total Processed', processedDetail: '128 settled invoices', pending: 'Pending Payment', pendingDetail: 'Manual reconciliation', pendingBadge: '14 in queue', failed: 'Failed Invoices', failedDetail: '3 with bank/SAT error', failedBadge: 'Immediate attention', ocr: 'Average OCR Time', ocrDetail: '99.4% reading accuracy', ocrBadge: 'AI Engine Active', seconds: 'seconds',
       },
@@ -389,6 +404,7 @@ export const translations = {
       saving: {
         description: "Set a savings goal; we recommend 20% of your income"
       },
+      form: { steps: ['Goal type', 'Values', 'Confirm'], edit: 'Edit goal', create: 'Create goal', type: 'Goal type', subtype: 'Subtype', chooseType: 'Choose a type', chooseSubtype: 'Choose a subtype', name: 'Name', value: 'Value', month: 'Month', targetDate: 'Target date', save: 'Save', selectTypeError: 'Select a type', selectSubtypeError: 'Select a subtype', nameError: 'Enter a name', valueError: 'Enter a value', monthError: 'Select a month', dateError: 'Enter a target date', dateLabel: 'Target date:', completedPercent: '% completed', addAmount: 'Add amount', editLabel: 'Edit {name}', deleteLabel: 'Delete {name}', goalTypes: { saving: 'Savings', travel: 'Travel', budget: 'Budget', emergency: 'Emergency fund', investment: 'Investment' }, subtypes: { rent: 'Rent', utilities: 'Utilities', internet: 'Internet', groceries: 'Groceries', transportation: 'Transportation', education: 'Education' } },
       travel: {
         description: "Start saving for that trip you've been dreaming of"
       },

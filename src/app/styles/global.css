@@ -2265,7 +2265,7 @@ body {
 
   .finance-chart {
     gap: 8px;
-    height: 220px;
+    height: 170px;
     padding-left: 0;
     padding-right: 0
   }
@@ -3229,7 +3229,7 @@ fieldset.form-stack legend {
 .invoice-manual-grid { display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .invoice-manual-grid label { color: var(--color-on-surface-variant); display: grid; font-size: .82rem; gap: 7px; min-width: 0; }
 .invoice-manual-grid__wide { grid-column: 1 / -1; }
-.invoice-manual-grid input { background: var(--color-surface-container-lowest); border: 1px solid var(--color-outline-variant); border-radius: 8px; color: var(--color-on-surface); min-height: 42px; min-width: 0; padding: 0 11px; width: 100%; }
+.invoice-manual-grid input,.invoice-manual-grid select { background: var(--color-surface-container-lowest); border: 1px solid var(--color-outline-variant); border-radius: 8px; color: var(--color-on-surface); min-height: 42px; min-width: 0; padding: 0 11px; width: 100%; }
 .invoice-manual-warning { align-items: flex-start; background: color-mix(in srgb, var(--color-primary) 9%, transparent); border-radius: 8px; color: var(--color-on-surface-variant); display: flex; font-size: .8rem; gap: 9px; line-height: 1.5; margin: 0; padding: 12px; }
 .invoice-manual-warning svg { color: var(--color-primary); flex: 0 0 auto; margin-top: 2px; }
 .invoice-manual-total { align-items: center; border-top: 1px solid var(--color-outline-variant); display: flex; justify-content: space-between; margin-top: 17px; padding-top: 15px; }

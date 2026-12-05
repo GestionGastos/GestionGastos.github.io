@@ -90,7 +90,7 @@ export function BudgetEditor({ budget, onSave, expenseTypes }) {
         <Metric label={t('budget.savings')} value={summary.savings} />
         <Metric label={t('budget.fixedExpenses')} value={summary.fixedExpenses} />
         <Metric label={t('budget.variableExpenses')} value={summary.additionalExpenses} />
-        <Metric label="Cash" value={summary.cash} />
+        <Metric label={t('budget.cash')} value={summary.cash} />
       </div>
 
       <div className="content-grid">
@@ -161,10 +161,10 @@ export function BudgetEditor({ budget, onSave, expenseTypes }) {
               </label>
             </div>
             <label>
-              Efectivo
+              {t('budget.cash')}
               <IncrementAmount
                 value={draft.basics.cash}
-                label="Efectivo"
+                label={t('budget.cash')}
                 isOpen={openAdjustmentId === 'cash'}
                 onToggle={(open) => setOpenAdjustmentId(open ? 'cash' : '')}
                 onChange={(value) => updateDraft(['basics', 'cash'], value)}
@@ -368,7 +368,7 @@ function IncrementAmount({ value, onChange, label, disabled = false, isOpen = fa
         ref={triggerRef}
         aria-expanded={isOpen}
         aria-label={`${label}: ${hasValue ? formatCurrency(currentValue) : t('budget.addAmount')}`}
-        data-testid={dataTestId ?? (label === 'Efectivo' ? 'budget-editor-cash' : label === t('budget.savings') ? 'budget-editor-savings' : undefined)}
+        data-testid={dataTestId ?? (label === t('budget.cash') ? 'budget-editor-cash' : label === t('budget.savings') ? 'budget-editor-savings' : undefined)}
         disabled={disabled} onClick={() => onToggle(!isOpen)}
       >
         {hasValue ? formatCurrency(currentValue) : t('budget.addAmount')}
