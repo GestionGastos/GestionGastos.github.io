@@ -10,6 +10,7 @@ import { PublicLayout } from '../../../shared/presentation/PublicLayout.jsx';
 import { BudgetEditor } from './BudgetEditor.jsx';
 import { BudgetFormModal } from './BudgetFormModal.jsx';
 import { sortBudgetHistory } from '../domain/budgetHistory.js';
+import { synchronizeGoalsWithBudget } from '../../goals/domain/synchronizeGoalsWithBudget.js';
 
 export function BudgetsPage() {
   const { userId } = useParams();
@@ -50,14 +51,17 @@ export function BudgetsPage() {
   }, [effectiveUserId, token]);
 
   const submitBudget = async (budget) => {
-    await budgetRepository.createBudget(effectiveUserId, token, budget);
+    const response = await budgetRepository.createBudget(effectiveUserId, token, budget);
+    await synchronizeGoalsWithBudget(response?.budget ?? budget, effectiveUserId, token);
     await loadBudgets();
   };
 
   const saveBudget = async (nextBudget) => {
-    await budgetRepository.updateBudget(token, nextBudget);
-    setCurrentBudget(nextBudget);
-    setBudgets((current) => sortBudgetHistory(current.map((budget) => (budget._id === nextBudget._id ? nextBudget : budget))));
+    const response = await budgetRepository.updateBudget(token, nextBudget);
+    const savedBudget = response?.budget ?? nextBudget;
+    await synchronizeGoalsWithBudget(savedBudget, effectiveUserId, token);
+    setCurrentBudget(savedBudget);
+    setBudgets((current) => sortBudgetHistory(current.map((budget) => (budget._id === savedBudget._id ? savedBudget : budget))));
   };
 
   return (
