@@ -1,4 +1,5 @@
 import * as budgets from '../../budgets/infrastructure/budgetRepository.js';
+import { synchronizeGoalsWithBudget } from '../../goals/domain/synchronizeGoalsWithBudget.js';
 
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
@@ -43,7 +44,18 @@ export async function synchronizeInvoiceBudget(invoice, direction, token, userId
       rows[index] = { ...rows[index], amount: String(Math.max(0, updated)) };
     }
 
-    await budgets.updateBudget(token, { ...budget, [rowsKey]: rows, expenses: additional ? (budget.expenses ?? []) : rows, additionals: additional ? rows : (budget.additionals ?? []), tags: budget.tags ?? [] });
+    const balanceSource = invoice?.balanceSource === 'cash' ? 'cash' : 'available';
+    const basics = { ...(budget.basics ?? {}) };
+    if (balanceSource === 'cash') {
+      const cash = Number(basics.cash ?? 0);
+      const nextCash = cash - amount * direction;
+      if (!Number.isFinite(nextCash) || nextCash < -0.01) throw new Error();
+      basics.cash = String(Math.max(0, nextCash));
+    }
+
+    const updatedBudget = { ...budget, basics, [rowsKey]: rows, expenses: additional ? (budget.expenses ?? []) : rows, additionals: additional ? rows : (budget.additionals ?? []), tags: budget.tags ?? [] };
+    const updatedResponse = await budgets.updateBudget(token, updatedBudget);
+    await synchronizeGoalsWithBudget(updatedResponse?.budget ?? updatedBudget, userId, token);
   } catch {
     throw new Error('BUDGET_SYNC');
   }
