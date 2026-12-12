@@ -60,10 +60,20 @@ export function InvoiceManagerPage() {
     const buyerId = String(document.querySelector('input[name="buyerId"]')?.value || '').trim();
     const nextNumber = String(data.get('number')).trim() || nextInvoiceNumber(invoices, nit);
     try {
-      const response = await createInvoice(token, { number: nextNumber, supplierNit: nit, customer: `${provider} · NIT ${nit}`, buyer, buyerId, service: additional ? `additional:${label}` : label, balanceSource: data.get('balanceSource') || 'available', amount, issueDate: data.get('issueDate'), dueDate: data.get('dueDate') || undefined, status: 'pending' });
+      const response = await createInvoice(token, {
+        number: nextNumber,
+        supplierNit: nit,
+        customer: `${provider} · NIT ${nit}`,
+        buyer,
+        buyerId,
+        service: additional ? `additional:${label}` : label,
+        balanceSource: data.get('balanceSource') || 'available',
+        amount,
+        issueDate: data.get('issueDate'),
+        dueDate: data.get('dueDate') || undefined,
+        status: 'pending',
+      });
       if (response?.invoice) setInvoices((current) => [response.invoice, ...current]); else await load();
-      const manual = { id: nextNumber, supplier: provider, buyerId, subtotal: amount, tax: 0, amount, status: 'pending' };
-      localStorage.setItem('lifesync.manualInvoices', JSON.stringify([manual, ...readManualInvoices()]));
       setCreateOpen(false); setNotice(t('invoice.created'));
     } catch { setError(t('invoice.saveError')); }
     finally { setSaving(false); }
@@ -100,18 +110,269 @@ export function InvoiceManagerPage() {
 
   const exportAs = async (format) => { try { await downloadInvoiceExport(token, format); } catch { setError(t('invoice.exportError')); } };
 
-  return <PublicLayout><main className="invoice-page"><div className="invoice-container">
-    <header className="invoice-heading"><div><div className="invoice-eyebrow"><span />{t('invoice.eyebrow')}</div><h1>{t('invoice.title')}</h1><p>{t('invoice.subtitle')}</p></div><div className="invoice-heading__actions"><button className="invoice-secondary-button" type="button" onClick={() => exportAs('csv')}><Download size={17} />CSV</button><button className="invoice-secondary-button" type="button" onClick={() => exportAs('pdf')}><Download size={17} />PDF</button><button className="invoice-primary-button" type="button" onClick={() => setCreateOpen(true)}><PlusCircle size={18} />{t('invoice.new')}</button></div></header>
-    {notice ? <p className="suite-notice" role="status">{notice}</p> : null}{error ? <p className="form-feedback form-feedback--error" role="alert">{error}</p> : null}
-    <section className="invoice-metrics invoice-metrics--current"><Metric label={t('invoice.metrics.processed')} value={`${processedCount} · ${formatCurrency(approvedTotal)}`} /><Metric label={t('invoice.metrics.pending')} value={`${pendingCount} · ${formatCurrency(pendingTotal)}`} /></section>
-    <section className="invoice-table-card"><div className="invoice-toolbar"><div className="invoice-filters" role="group" aria-label={t('invoice.filters.title')}><Filter active={filter === 'all'} onClick={() => setFilter('all')}>{t('invoice.filters.all')} ({invoices.length})</Filter><Filter active={filter === 'pending'} onClick={() => setFilter('pending')}>{t('invoice.filters.pending')} ({pendingCount})</Filter><Filter active={filter === 'paid'} onClick={() => setFilter('paid')}>{t('invoice.filters.processed')} ({processedCount})</Filter></div><div className="invoice-search"><Search size={17} /><input aria-label={t('invoice.search')} value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t('invoice.search')} /></div></div>
-      <div className="invoice-table-scroll"><table className="invoice-table"><thead><tr><th>{t('invoice.table.invoice')}</th><th>{t('invoice.table.supplier')}</th><th>{t('invoice.table.category')}</th><th>{t('invoice.table.due')}</th><th className="text-right">{t('invoice.table.amount')}</th><th>{t('invoice.table.status')}</th><th>{t('invoice.table.actions')}</th></tr></thead><tbody>{shown.map((invoice) => <tr key={invoice._id}><td><div className="invoice-id"><span className="invoice-row-icon invoice-row-icon--pending"><FileText size={16} /></span><div><strong>{invoice.number}</strong><small>{new Date(invoice.issueDate).toLocaleDateString()}</small><small>{t(`invoice.source.${invoice.sourceType || 'manual'}`)}{invoice.sourceId ? ` · ${String(invoice.sourceId).slice(-8)}` : ''}</small></div></div></td><td>{invoice.customer}</td><td><span className="invoice-category">{invoice.service.startsWith('additional:') ? invoice.service.slice(11) : invoice.service}</span></td><td>{invoice.dueDate ? new Date(invoice.dueDate).toLocaleDateString() : '—'}</td><td className="text-right invoice-amount">{formatCurrency(invoice.amount)}</td><td><span className={`invoice-status invoice-status--${invoice.status === 'paid' ? 'processed' : invoice.status === 'cancelled' ? 'failed' : 'pending'}`}>{t(`invoice.status.${invoice.status === 'paid' ? 'processed' : invoice.status === 'cancelled' ? 'failed' : 'pending'}`)}</span></td><td><div className="invoice-actions">{invoice.status === 'pending' ? <button type="button" disabled={saving} className="invoice-row-action invoice-row-action--pending" onClick={() => changeStatus(invoice, 'paid')}><Check size={14} />{t('invoice.actions.approve')}</button> : null}<button type="button" disabled={saving} className="invoice-icon-action" aria-label={`${t('invoice.actions.delete')} ${invoice.number}`} onClick={() => remove(invoice)}><Trash2 size={16} /></button></div></td></tr>)}</tbody></table>{loading ? <p role="status">{t('goal.loading')}</p> : !shown.length ? <div className="invoice-empty">{t('invoice.empty')}</div> : null}</div></section>
-    <div className="invoice-pagination"><label>{t('invoice.showing')} <select value={pageSize} onChange={(event) => setPageSize(Number(event.target.value))}><option value="5">5</option><option value="10">10</option><option value="25">25</option></select></label><button type="button" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>‹</button><span>{page} / {pageCount}</span><button type="button" disabled={page >= pageCount} onClick={() => setPage((current) => current + 1)}>›</button></div>
-    <p className="invoice-legal-note">{t('invoice.manual.legalNotice')}</p>
-  </div>
-  {createOpen ? <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) setCreateOpen(false); }}><section className="modal-sheet invoice-manual-modal" role="dialog" aria-modal="true" aria-labelledby="invoice-create-title"><header className="modal-heading"><h2 id="invoice-create-title">{t('invoice.manual.title')}</h2><button type="button" aria-label={t('invoice.manual.cancel')} onClick={() => setCreateOpen(false)}>×</button></header><form className="form-stack invoice-manual-form" onSubmit={submitInvoice}><div className="invoice-manual-grid"><label>{t('invoice.manual.number')}<input name="number" required /></label><label>{t('invoice.manual.issueDate')}<input name="issueDate" type="date" defaultValue={new Date().toISOString().slice(0,10)} required /></label><label>{t('invoice.provider')}<input name="provider" required /></label><label>NIT<input name="nit" required /></label><label>{t('invoice.manual.description')}<select name="expenseType" required defaultValue="" onChange={(event) => setAdditionalSelected(event.target.value === '__additional__')}><option value="" disabled>{t('invoice.chooseExpense')}</option>{expenseTypes.map((type) => <option key={type._id} value={type.name}>{type.name}</option>)}<option value="__additional__">{t('invoice.additionalExpense')}</option></select></label><label>{t('invoice.manual.balanceSource')}<select name="balanceSource" defaultValue="available"><option value="available">{t('invoice.manual.availableBalance')}</option><option value="cash">{t('invoice.manual.cashBalance')}</option></select></label><label>{t('invoice.manual.dueDate')}<input name="dueDate" type="date" /></label>{additionalSelected ? <label className="invoice-manual-additional">{t('invoice.additionalName')}<input name="additionalName" required /></label> : null}<label>{t('invoice.amountTotal')}<input name="amount" type="number" min="0.01" step="0.01" required /></label></div><div className="modal-actions"><button type="button" className="invoice-secondary-button" onClick={() => setCreateOpen(false)}>{t('invoice.manual.cancel')}</button><button type="submit" className="invoice-primary-button" disabled={saving}>{t('invoice.manual.save')}</button></div></form></section></div> : null}
-  {createOpen ? <InvoiceCompatibilityFields t={t} /> : null}
-  </main></PublicLayout>;
+  return (
+    <PublicLayout>
+      <main className="invoice-page">
+        <div className="invoice-container">
+          <header className="invoice-heading">
+            <div>
+              <div className="invoice-eyebrow"><span />{t('invoice.eyebrow')}</div>
+              <h1>{t('invoice.title')}</h1>
+              <p>{t('invoice.subtitle')}</p>
+            </div>
+            <div className="invoice-heading__actions">
+              <button className="invoice-secondary-button" type="button" onClick={() => exportAs('csv')}>
+                <Download size={17} />CSV
+              </button>
+              <button className="invoice-secondary-button" type="button" onClick={() => exportAs('pdf')}>
+                <Download size={17} />PDF
+              </button>
+              <button className="invoice-primary-button" type="button" onClick={() => setCreateOpen(true)}>
+                <PlusCircle size={18} />{t('invoice.new')}
+              </button>
+            </div>
+          </header>
+
+          {notice ? <p className="suite-notice" role="status">{notice}</p> : null}
+          {error ? <p className="form-feedback form-feedback--error" role="alert">{error}</p> : null}
+
+          <section className="invoice-metrics invoice-metrics--current">
+            <Metric
+              label={t('invoice.metrics.processed')}
+              value={`${processedCount} · ${formatCurrency(approvedTotal)}`}
+            />
+            <Metric
+              label={t('invoice.metrics.pending')}
+              value={`${pendingCount} · ${formatCurrency(pendingTotal)}`}
+            />
+          </section>
+
+          <section className="invoice-table-card">
+            <div className="invoice-toolbar">
+              <div className="invoice-filters" role="group" aria-label={t('invoice.filters.title')}>
+                <Filter active={filter === 'all'} onClick={() => setFilter('all')}>
+                  {t('invoice.filters.all')} ({invoices.length})
+                </Filter>
+                <Filter active={filter === 'pending'} onClick={() => setFilter('pending')}>
+                  {t('invoice.filters.pending')} ({pendingCount})
+                </Filter>
+                <Filter active={filter === 'paid'} onClick={() => setFilter('paid')}>
+                  {t('invoice.filters.processed')} ({processedCount})
+                </Filter>
+              </div>
+              <div className="invoice-search">
+                <Search size={17} />
+                <input
+                  aria-label={t('invoice.search')}
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder={t('invoice.search')}
+                />
+              </div>
+            </div>
+
+            <div className="invoice-table-scroll">
+              <table className="invoice-table">
+                <thead>
+                  <tr>
+                    <th>{t('invoice.table.invoice')}</th>
+                    <th>{t('invoice.table.supplier')}</th>
+                    <th>{t('invoice.table.category')}</th>
+                    <th>{t('invoice.table.due')}</th>
+                    <th className="text-right">{t('invoice.table.amount')}</th>
+                    <th>{t('invoice.table.status')}</th>
+                    <th>{t('invoice.table.actions')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shown.map((invoice) => (
+                    <tr key={invoice._id}>
+                      <td>
+                        <div className="invoice-id">
+                          <span className="invoice-row-icon invoice-row-icon--pending">
+                            <FileText size={16} />
+                          </span>
+                          <div>
+                            <strong>{invoice.number}</strong>
+                            <small>{new Date(invoice.issueDate).toLocaleDateString()}</small>
+                            <small>
+                              {t(`invoice.source.${invoice.sourceType || 'manual'}`)}
+                              {invoice.sourceId ? ` · ${String(invoice.sourceId).slice(-8)}` : ''}
+                            </small>
+                          </div>
+                        </div>
+                      </td>
+                      <td>{invoice.customer}</td>
+                      <td>
+                        <span className="invoice-category">
+                          {invoice.service.startsWith('additional:')
+                            ? invoice.service.slice(11)
+                            : invoice.service}
+                        </span>
+                      </td>
+                      <td>{invoice.dueDate ? new Date(invoice.dueDate).toLocaleDateString() : '—'}</td>
+                      <td className="text-right invoice-amount">{formatCurrency(invoice.amount)}</td>
+                      <td>
+                        <span
+                          className={`invoice-status invoice-status--${invoice.status === 'paid'
+                            ? 'processed'
+                            : invoice.status === 'cancelled'
+                              ? 'failed'
+                              : 'pending'}`}
+                        >
+                          {t(`invoice.status.${invoice.status === 'paid'
+                            ? 'processed'
+                            : invoice.status === 'cancelled'
+                              ? 'failed'
+                              : 'pending'}`)}
+                        </span>
+                      </td>
+                      <td>
+                        <div className="invoice-actions">
+                          {invoice.status === 'pending' ? (
+                            <button
+                              type="button"
+                              disabled={saving}
+                              className="invoice-row-action invoice-row-action--pending"
+                              onClick={() => changeStatus(invoice, 'paid')}
+                            >
+                              <Check size={14} />{t('invoice.actions.approve')}
+                            </button>
+                          ) : null}
+                          <button
+                            type="button"
+                            disabled={saving}
+                            className="invoice-icon-action"
+                            aria-label={`${t('invoice.actions.delete')} ${invoice.number}`}
+                            onClick={() => remove(invoice)}
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {loading ? <p role="status">{t('goal.loading')}</p> : !shown.length ? <div className="invoice-empty">{t('invoice.empty')}</div> : null}
+            </div>
+          </section>
+
+          <div className="invoice-pagination">
+            <label>
+              {t('invoice.showing')}
+              <select value={pageSize} onChange={(event) => setPageSize(Number(event.target.value))}>
+                <option value="5">5</option>
+                <option value="10">10</option>
+                <option value="25">25</option>
+              </select>
+            </label>
+            <button type="button" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>‹</button>
+            <span>{page} / {pageCount}</span>
+            <button type="button" disabled={page >= pageCount} onClick={() => setPage((current) => current + 1)}>›</button>
+          </div>
+          <p className="invoice-legal-note">{t('invoice.manual.legalNotice')}</p>
+        </div>
+        {createOpen ? (
+          <div
+            className="modal-backdrop"
+            role="presentation"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget && !saving) setCreateOpen(false);
+            }}
+          >
+            <section
+              className="modal-sheet invoice-manual-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="invoice-create-title"
+            >
+              <header className="modal-heading">
+                <h2 id="invoice-create-title">{t('invoice.manual.title')}</h2>
+                <button type="button" aria-label={t('invoice.manual.cancel')} onClick={() => setCreateOpen(false)}>
+                  ×
+                </button>
+              </header>
+              <form className="form-stack invoice-manual-form" onSubmit={submitInvoice}>
+                <div className="invoice-manual-grid">
+                  <label>
+                    {t('invoice.manual.number')}
+                    <input name="number" required />
+                  </label>
+                  <label>
+                    {t('invoice.manual.issueDate')}
+                    <input
+                      name="issueDate"
+                      type="date"
+                      defaultValue={new Date().toISOString().slice(0, 10)}
+                      required
+                    />
+                  </label>
+                  <label>
+                    {t('invoice.provider')}
+                    <input name="provider" required />
+                  </label>
+                  <label>
+                    NIT
+                    <input name="nit" required />
+                  </label>
+                  <label>
+                    {t('invoice.manual.description')}
+                    <select
+                      name="expenseType"
+                      required
+                      defaultValue=""
+                      onChange={(event) => setAdditionalSelected(event.target.value === '__additional__')}
+                    >
+                      <option value="" disabled>{t('invoice.chooseExpense')}</option>
+                      {expenseTypes.map((type) => (
+                        <option key={type._id} value={type.name}>{type.name}</option>
+                      ))}
+                      <option value="__additional__">{t('invoice.additionalExpense')}</option>
+                    </select>
+                  </label>
+                  <label>
+                    {t('invoice.manual.balanceSource')}
+                    <select name="balanceSource" defaultValue="available">
+                      <option value="available">{t('invoice.manual.availableBalance')}</option>
+                      <option value="cash">{t('invoice.manual.cashBalance')}</option>
+                    </select>
+                  </label>
+                  <label>
+                    {t('invoice.manual.dueDate')}
+                    <input name="dueDate" type="date" />
+                  </label>
+                  {additionalSelected ? (
+                    <label className="invoice-manual-additional">
+                      {t('invoice.additionalName')}
+                      <input name="additionalName" required />
+                    </label>
+                  ) : null}
+                  <label>
+                    {t('invoice.amountTotal')}
+                    <input name="amount" type="number" min="0.01" step="0.01" required />
+                  </label>
+                </div>
+                <div className="modal-actions">
+                  <button
+                    type="button"
+                    className="invoice-secondary-button"
+                    onClick={() => setCreateOpen(false)}
+                  >
+                    {t('invoice.manual.cancel')}
+                  </button>
+                  <button type="submit" className="invoice-primary-button" disabled={saving}>
+                    {t('invoice.manual.save')}
+                  </button>
+                </div>
+              </form>
+            </section>
+          </div>
+        ) : null}
+        {createOpen ? <InvoiceCompatibilityFields t={t} /> : null}
+      </main>
+    </PublicLayout>
+  );
 }
 
 function Metric({ label, value }) { return <article className="invoice-metric invoice-metric--green"><small>{label}</small><strong>{value}</strong></article>; }

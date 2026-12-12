@@ -60,7 +60,6 @@ export function InvoicePage() {
   const [savingId, setSavingId] = useState('');
   const [error, setError] = useState('');
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [manualInvoices, setManualInvoices] = useState(readManualInvoices);
   const [notice, setNotice] = useState('');
   const [remoteInvoices, setRemoteInvoices] = useState([]);
   const [page, setPage] = useState(1);
@@ -70,7 +69,7 @@ export function InvoicePage() {
   useEffect(() => { getBudgetsByUser(user?.id, token).then((response) => setBudgetRows(response?.budgets ?? [])).catch(() => setBudgetRows([])); }, [token, user?.id]);
   const loadInvoices = async () => { setLoading(true); try { setInvoices(await listInvoices(token)); setError(''); } catch { setError(t('invoice.loadError')); } finally { setLoading(false); } };
   useEffect(() => { loadInvoices(); }, [token]);
-  const invoiceRecords = [...invoices, ...remoteInvoices.filter((remote) => !invoices.some((local) => local._id === remote._id || local.number === remote.number)), ...manualInvoices.map((row) => ({ ...row, status: row.status === 'processed' ? 'paid' : row.status, _id: row.id }))].map(normalizeInvoice);
+  const invoiceRecords = [...invoices, ...remoteInvoices.filter((remote) => !invoices.some((local) => local._id === remote._id || local.number === remote.number))].map(normalizeInvoice);
 
   const visibleInvoices = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase();
@@ -105,15 +104,9 @@ export function InvoicePage() {
     setSavingId(invoiceId); setError('');
     let reversed = false;
     try {
-      if (invoice.createdManually) {
-        const remaining = readManualInvoices().filter((row) => String(row.id) !== String(invoice.id));
-        localStorage.setItem('lifesync.manualInvoices', JSON.stringify(remaining));
-        setManualInvoices(remaining);
-      } else {
-        if (invoice.status === 'paid') { await synchronizeInvoiceBudget(invoice, -1, token, user?.id); reversed = true; }
-        await deleteInvoice(token, invoiceId);
-        await loadInvoices();
-      }
+      if (invoice.status === 'paid') { await synchronizeInvoiceBudget(invoice, -1, token, user?.id); reversed = true; }
+      await deleteInvoice(token, invoiceId);
+      await loadInvoices();
       setNotice(t('invoice.deleted'));
     } catch (caught) {
       if (reversed) await synchronizeInvoiceBudget(invoice, 1, token, user?.id).catch(() => {});
@@ -232,15 +225,212 @@ function ManualInvoiceModal({ t, expenseTypes, budgetRows, onClose, onSave }) {
     const amount = subtotal + tax;
     setSubmitting(true);
     Promise.resolve(onSave({
-      number: values.number.trim(), issueDate: values.issueDate, date: issued.toLocaleDateString(currencyLocale), seller: values.seller.trim(), sellerId: values.sellerId.trim(), buyer: values.buyer.trim(), buyerId: values.buyerId.trim(), dueDate: values.dueDate, expenseType, balanceSource, additional: additional || expenseType.startsWith('variable:'), categoryName: additional ? additionalName.trim() : expenseType.replace(/^(fixed|variable):/, ''), amount, formattedAmount: formatCurrency(amount, undefined, locale), status: 'pending', quantity: Number(values.quantity), unitValue: Number(values.unitValue), vat: Number(values.vat), subtotal, tax,
+      number: values.number.trim(),
+      issueDate: values.issueDate,
+      date: issued.toLocaleDateString(currencyLocale),
+      seller: values.seller.trim(),
+      sellerId: values.sellerId.trim(),
+      buyer: values.buyer.trim(),
+      buyerId: values.buyerId.trim(),
+      dueDate: values.dueDate,
+      expenseType,
+      balanceSource,
+      additional: additional || expenseType.startsWith('variable:'),
+      categoryName: additional
+        ? additionalName.trim()
+        : expenseType.replace(/^(fixed|variable):/, ''),
+      amount,
+      formattedAmount: formatCurrency(amount, undefined, locale),
+      status: 'pending',
+      quantity: Number(values.quantity),
+      unitValue: Number(values.unitValue),
+      vat: Number(values.vat),
+      subtotal,
+      tax,
     })).catch(() => {}).finally(() => setSubmitting(false));
   };
 
-  return <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !submitting) onClose(); }}><section className="modal-sheet invoice-manual-modal" role="dialog" aria-modal="true" aria-labelledby="manual-invoice-title"><header className="modal-heading"><h2 id="manual-invoice-title">{t('invoice.manual.title')}</h2><button type="button" disabled={submitting} aria-label={t('invoice.manual.cancel')} onClick={onClose}>×</button></header><form className="form-stack invoice-manual-form" onSubmit={submit}><p className="invoice-manual-warning"><ShieldCheck size={16} />{t('invoice.manual.legalNotice')}</p><div className="invoice-manual-grid"><label>{t('invoice.manual.number')}<input name="number" required maxLength="30" /></label><label>{t('invoice.manual.issueDate')}<input name="issueDate" type="date" required value={issueDate} onChange={(event) => setIssueDate(event.target.value)} /></label><label>{t('invoice.manual.seller')}<input name="seller" required /></label><label>{t('invoice.manual.sellerId')}<input name="sellerId" required /></label><label>{t('invoice.manual.buyer')}<input name="buyer" required /></label><label>{t('invoice.manual.buyerId')}<input name="buyerId" required /></label><label className="invoice-manual-grid__wide">{t('invoice.manual.description')}<select name="expenseType" required value={expenseType} onChange={(event) => { setExpenseType(event.target.value); setAdditional(event.target.value === '__additional__'); }}><option value="" disabled>{t('invoice.chooseExpense')}</option><optgroup label={t('budget.fixedExpenses')}>{fixedCategories.map((name) => <option key={`fixed-${name}`} value={`fixed:${name}`}>{name}</option>)}</optgroup><optgroup label={t('budget.variableExpenses')}>{variableCategories.map((name) => <option key={`variable-${name}`} value={`variable:${name}`}>{name}</option>)}<option value="__additional__">{t('invoice.additionalExpense')}</option></optgroup></select></label><label className="invoice-manual-grid__wide">{t('invoice.manual.balanceSource')}<select name="balanceSource" value={balanceSource} onChange={(event) => setBalanceSource(event.target.value)}><option value="available">{t('invoice.manual.availableBalance')}</option><option value="cash">{t('invoice.manual.cashBalance')}</option></select></label>{additional ? <label className="invoice-manual-grid__wide">{t('invoice.additionalName')}<input name="additionalName" required value={additionalName} onChange={(event) => setAdditionalName(event.target.value)} /></label> : null}<label>{t('invoice.manual.quantity')}<input name="quantity" type="number" min="0.01" step="0.01" required value={quantity} onChange={(event) => setQuantity(event.target.value)} /></label><label>{t('invoice.manual.unitValue')}<input name="unitValue" type="number" min="0" step="1" required value={unitValue} onChange={(event) => setUnitValue(event.target.value)} /></label><label>{t('invoice.manual.vat')}<input name="vat" type="number" min="0" max="100" step="0.1" value={vat} onChange={(event) => setVat(event.target.value)} /></label><label>{t('invoice.manual.dueDate')}<input name="dueDate" type="date" /></label></div><div className="invoice-manual-total"><span>{t('invoice.table.amount')}</span><strong>{formatCurrency(Number(quantity || 0) * Number(unitValue || 0) * (1 + Number(vat || 0) / 100))}</strong></div><div className="modal-actions"><button type="button" className="invoice-secondary-button" disabled={submitting} onClick={onClose}>{t('invoice.manual.cancel')}</button><button type="submit" className="invoice-primary-button" disabled={submitting}>{t('invoice.manual.save')}</button></div></form></section></div>;
-}
-
-function readManualInvoices() {
-  try { return JSON.parse(localStorage.getItem('lifesync.manualInvoices')) ?? []; } catch { return []; }
+  return (
+    <div
+      className="modal-backdrop"
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget && !submitting) onClose();
+      }}
+    >
+      <section
+        className="modal-sheet invoice-manual-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="manual-invoice-title"
+      >
+        <header className="modal-heading">
+          <h2 id="manual-invoice-title">{t('invoice.manual.title')}</h2>
+          <button
+            type="button"
+            disabled={submitting}
+            aria-label={t('invoice.manual.cancel')}
+            onClick={onClose}
+          >
+            ×
+          </button>
+        </header>
+        <form className="form-stack invoice-manual-form" onSubmit={submit}>
+          <p className="invoice-manual-warning">
+            <ShieldCheck size={16} />{t('invoice.manual.legalNotice')}
+          </p>
+          <div className="invoice-manual-grid">
+            <label>
+              {t('invoice.manual.number')}
+              <input name="number" required maxLength="30" />
+            </label>
+            <label>
+              {t('invoice.manual.issueDate')}
+              <input
+                name="issueDate"
+                type="date"
+                required
+                value={issueDate}
+                onChange={(event) => setIssueDate(event.target.value)}
+              />
+            </label>
+            <label>
+              {t('invoice.manual.seller')}
+              <input name="seller" required />
+            </label>
+            <label>
+              {t('invoice.manual.sellerId')}
+              <input name="sellerId" required />
+            </label>
+            <label>
+              {t('invoice.manual.buyer')}
+              <input name="buyer" required />
+            </label>
+            <label>
+              {t('invoice.manual.buyerId')}
+              <input name="buyerId" required />
+            </label>
+            <label className="invoice-manual-grid__wide">
+              {t('invoice.manual.description')}
+              <select
+                name="expenseType"
+                required
+                value={expenseType}
+                onChange={(event) => {
+                  setExpenseType(event.target.value);
+                  setAdditional(event.target.value === '__additional__');
+                }}
+              >
+                <option value="" disabled>{t('invoice.chooseExpense')}</option>
+                <optgroup label={t('budget.fixedExpenses')}>
+                  {fixedCategories.map((name) => (
+                    <option key={`fixed-${name}`} value={`fixed:${name}`}>
+                      {name}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label={t('budget.variableExpenses')}>
+                  {variableCategories.map((name) => (
+                    <option key={`variable-${name}`} value={`variable:${name}`}>
+                      {name}
+                    </option>
+                  ))}
+                  <option value="__additional__">{t('invoice.additionalExpense')}</option>
+                </optgroup>
+              </select>
+            </label>
+            <label className="invoice-manual-grid__wide">
+              {t('invoice.manual.balanceSource')}
+              <select
+                name="balanceSource"
+                value={balanceSource}
+                onChange={(event) => setBalanceSource(event.target.value)}
+              >
+                <option value="available">{t('invoice.manual.availableBalance')}</option>
+                <option value="cash">{t('invoice.manual.cashBalance')}</option>
+              </select>
+            </label>
+            {additional ? (
+              <label className="invoice-manual-grid__wide">
+                {t('invoice.additionalName')}
+                <input
+                  name="additionalName"
+                  required
+                  value={additionalName}
+                  onChange={(event) => setAdditionalName(event.target.value)}
+                />
+              </label>
+            ) : null}
+            <label>
+              {t('invoice.manual.quantity')}
+              <input
+                name="quantity"
+                type="number"
+                min="0.01"
+                step="0.01"
+                required
+                value={quantity}
+                onChange={(event) => setQuantity(event.target.value)}
+              />
+            </label>
+            <label>
+              {t('invoice.manual.unitValue')}
+              <input
+                name="unitValue"
+                type="number"
+                min="0"
+                step="1"
+                required
+                value={unitValue}
+                onChange={(event) => setUnitValue(event.target.value)}
+              />
+            </label>
+            <label>
+              {t('invoice.manual.vat')}
+              <input
+                name="vat"
+                type="number"
+                min="0"
+                max="100"
+                step="0.1"
+                value={vat}
+                onChange={(event) => setVat(event.target.value)}
+              />
+            </label>
+            <label>
+              {t('invoice.manual.dueDate')}
+              <input name="dueDate" type="date" />
+            </label>
+          </div>
+          <div className="invoice-manual-total">
+            <span>{t('invoice.table.amount')}</span>
+            <strong>
+              {formatCurrency(
+                Number(quantity || 0) * Number(unitValue || 0) * (1 + Number(vat || 0) / 100),
+              )}
+            </strong>
+          </div>
+          <div className="modal-actions">
+            <button
+              type="button"
+              className="invoice-secondary-button"
+              disabled={submitting}
+              onClick={onClose}
+            >
+              {t('invoice.manual.cancel')}
+            </button>
+            <button
+              type="submit"
+              className="invoice-primary-button"
+              disabled={submitting}
+            >
+              {t('invoice.manual.save')}
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  );
 }
 
 function normalizeInvoice(invoice) {
