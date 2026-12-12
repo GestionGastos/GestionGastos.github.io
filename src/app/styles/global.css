@@ -3242,3 +3242,124 @@ fieldset.form-stack legend {
   .invoice-manual-grid { grid-template-columns: 1fr; }
   .invoice-manual-grid__wide { grid-column: auto; }
 }
+
+/* Collection account dashboard and document builder */
+.receivables-page { display: grid; gap: 22px; margin: 0 auto; max-width: 1420px; min-width: 0; padding: 28px clamp(16px, 3vw, 40px) 48px; }
+.receivable-header,.receivable-form-header { align-items: center; display: flex; gap: 24px; justify-content: space-between; }
+.receivable-header h1,.receivable-form-header h1 { font-size: clamp(1.7rem, 3vw, 2.5rem); margin: 5px 0; }
+.receivable-header > div:first-child > p:last-of-type { color: var(--color-on-surface-variant); margin: 5px 0 12px; }
+.receivable-header__badges,.receivable-header__actions,.receivable-form-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; }
+.receivable-header__badges span,.receivable-form-actions > span { align-items: center; color: var(--color-on-surface-variant); display: inline-flex; font-size: .78rem; gap: 6px; }
+.receivable-header__badges i,.receivable-form-actions i,.receivable-preview-toolbar i { background: #4edea3; border-radius: 50%; height: 7px; width: 7px; }
+.receivable-metrics { display: grid; gap: 14px; grid-template-columns: repeat(4,minmax(0,1fr)); }
+.receivable-metric-card,.receivable-info-card,.receivable-list-panel,.receivable-form-section,.receivable-document { background: var(--color-surface-container-lowest); border: 1px solid var(--color-outline-variant); border-radius: 14px; min-width: 0; }
+.receivable-metric-card { display: grid; gap: 9px; padding: 18px; }
+.receivable-metric-card > span { align-items: center; background: color-mix(in srgb,var(--color-primary) 12%,transparent); border-radius: 10px; color: var(--color-primary); display: flex; height: 40px; justify-content: center; width: 40px; }
+.receivable-metric-card small,.receivable-info-card small { color: var(--color-on-surface-variant); }
+.receivable-metric-card strong { font-size: clamp(1.15rem,2vw,1.55rem); overflow-wrap: anywhere; }
+.receivable-metric-card p { color: var(--color-on-surface-variant); font-size: .78rem; margin: 0; }
+.receivable-sync-banner { align-items: center; background: #10251f; border: 1px solid #275b4b; border-radius: 14px; color: #e8fff6; display: flex; gap: 16px; padding: 17px 20px; }
+.receivable-sync-banner > span { color: #4edea3; }
+.receivable-sync-banner > div { flex: 1; min-width: 0; }
+.receivable-sync-banner__title { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; }
+.receivable-sync-banner h2,.receivable-info-card h2 { font-size: 1rem; margin: 0; }
+.receivable-sync-banner__title b { color: #4edea3; font-size: .7rem; }
+.receivable-sync-banner p { color: #c1d4cd; font-size: .82rem; margin: 5px 0 0; }
+.receivable-sync-banner a { align-items: center; color: #4edea3; display: flex; flex: 0 0 auto; font-size: .82rem; gap: 6px; text-decoration: none; }
+.receivable-list-panel { overflow: hidden; padding: 16px; }
+.receivable-filter-tabs,.receivable-filters,.receivable-search-row { align-items: center; display: flex; flex-wrap: wrap; gap: 9px; }
+.receivable-filter-tabs { border-bottom: 1px solid var(--color-outline-variant); margin: -2px 0 14px; overflow-x: auto; }
+.receivable-filter-tabs button { background: transparent; border: 0; border-bottom: 2px solid transparent; color: var(--color-on-surface-variant); cursor: pointer; display: flex; flex: 0 0 auto; gap: 8px; padding: 10px; }
+.receivable-filter-tabs button[aria-selected="true"] { border-color: var(--color-primary); color: var(--color-primary); }
+.receivable-filter-tabs button span { background: var(--color-surface-container); border-radius: 10px; font-size: .7rem; padding: 2px 6px; }
+.receivable-filters { margin-bottom: 12px; }
+.receivable-filters label,.receivable-search-row label { align-items: center; border: 1px solid var(--color-outline-variant); border-radius: 8px; color: var(--color-on-surface-variant); display: flex; gap: 8px; min-height: 40px; min-width: 0; padding: 0 10px; }
+.receivable-filters label select,.receivable-search-row input { background: transparent; border: 0; color: var(--color-on-surface); min-width: 0; outline: 0; }
+.receivable-search-row { justify-content: space-between; margin-bottom: 14px; }
+.receivable-search-row label { flex: 1; max-width: 420px; }
+.receivable-search-row input { flex: 1; }
+.receivable-table-scroll { overflow-x: auto; }
+.receivable-table { border-collapse: collapse; min-width: 940px; text-align: left; width: 100%; }
+.receivable-table th,.receivable-table td { border-bottom: 1px solid var(--color-outline-variant); padding: 12px 10px; vertical-align: middle; }
+.receivable-table th { color: var(--color-on-surface-variant); font-size: .72rem; font-weight: 650; }
+.receivable-table td { font-size: .8rem; }
+.receivable-table td small { color: var(--color-on-surface-variant); display: block; margin-top: 4px; }
+.receivable-table tfoot td { color: var(--color-on-surface-variant); }
+.receivable-status { border-radius: 20px; display: inline-flex; font-size: .7rem; padding: 5px 9px; white-space: nowrap; }
+.receivable-status--collected { background: #123b2e; color: #7be7ba; }.receivable-status--pending { background: #252f48; color: #a9c4ff; }.receivable-status--overdue { background: #492a25; color: #ffb4a6; }.receivable-status--draft { background: #343641; color: #d3d3df; }
+.receivable-amount-negative { color: #ff9e91; }.receivable-amount-net { font-weight: 700; }
+.receivable-row-actions { align-items: flex-start; display: grid; gap: 6px; min-width: 130px; }
+.receivable-row-actions select,.receivable-field input,.receivable-field textarea,.receivable-tax-grid select { background: var(--color-surface-container-lowest); border: 1px solid var(--color-outline-variant); border-radius: 8px; color: var(--color-on-surface); min-height: 40px; min-width: 0; padding: 8px 10px; width: 100%; }
+.receivable-sync-button,.receivable-add-link { background: transparent; border: 0; color: var(--color-primary); cursor: pointer; font-size: .78rem; text-align: left; }
+.receivable-lower-grid { display: grid; gap: 14px; grid-template-columns: repeat(3,minmax(0,1fr)); }
+.receivable-info-card { display: grid; gap: 10px; padding: 18px; }
+.receivable-info-card > div { align-items: center; color: var(--color-primary); display: flex; gap: 8px; }
+.receivable-info-card p { color: var(--color-on-surface-variant); font-size: .82rem; line-height: 1.5; margin: 0; }
+.receivable-info-card--tax p { align-items: center; display: flex; justify-content: space-between; }
+.receivable-info-card--tax strong { color: var(--color-on-surface); }
+.receivable-form-header { border-bottom: 1px solid var(--color-outline-variant); padding-bottom: 16px; }
+.receivable-back-button { align-items: center; background: none; border: 0; color: var(--color-on-surface-variant); cursor: pointer; display: flex; gap: 7px; padding: 0; }
+.receivable-form-kicker { align-items: center; color: var(--color-primary); display: flex; font-size: .75rem; gap: 7px; margin: 16px 0 0; }
+.receivable-form-title-row { align-items: center; display: flex; flex-wrap: wrap; gap: 12px; }
+.receivable-form-title-row > span { background: var(--color-surface-container); border-radius: 20px; color: var(--color-on-surface-variant); font-size: .75rem; padding: 6px 10px; }
+.receivable-builder-layout { align-items: start; display: grid; gap: 22px; grid-template-columns: minmax(0,1.2fr) minmax(300px,.8fr); }
+.receivable-builder-form { display: grid; gap: 14px; min-width: 0; }
+.receivable-form-section { padding: 18px; }
+.receivable-form-section > header { align-items: flex-start; display: flex; gap: 12px; margin-bottom: 16px; }
+.receivable-form-section > header > span { align-items: center; background: color-mix(in srgb,var(--color-primary) 14%,transparent); border-radius: 50%; color: var(--color-primary); display: flex; flex: 0 0 30px; height: 30px; justify-content: center; }
+.receivable-form-section h2 { font-size: 1rem; margin: 0; }.receivable-form-section header p { color: var(--color-on-surface-variant); font-size: .78rem; margin: 4px 0 0; }
+.receivable-form-section > header .receivable-add-link { margin-left: auto; }
+.receivable-template-grid { display: grid; gap: 10px; grid-template-columns: repeat(3,minmax(0,1fr)); }
+.receivable-template-card { border: 1px solid var(--color-outline-variant); border-radius: 10px; cursor: pointer; display: grid; gap: 7px; padding: 13px; }
+.receivable-template-card.is-selected { border-color: var(--color-primary); box-shadow: 0 0 0 1px var(--color-primary); }
+.receivable-template-card input { accent-color: var(--color-primary); }.receivable-template-card__icon { color: var(--color-primary); }.receivable-template-card strong { font-size: .83rem; }.receivable-template-card small { color: var(--color-on-surface-variant); line-height: 1.4; }
+.receivable-fields-grid { display: grid; gap: 12px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.receivable-field { color: var(--color-on-surface-variant); display: grid; font-size: .76rem; gap: 6px; min-width: 0; }.receivable-field--wide { grid-column: 1/-1; }.receivable-field textarea { resize: vertical; }
+.receivable-check-card,.receivable-declaration { align-items: center; background: var(--color-surface-container); border-radius: 9px; display: flex; gap: 10px; margin: 12px 0; padding: 12px; }
+.receivable-check-card input,.receivable-declaration input { accent-color: var(--color-primary); }.receivable-check-card span { display: grid; flex: 1; gap: 3px; }.receivable-check-card small,.receivable-declaration span { color: var(--color-on-surface-variant); font-size: .76rem; }
+.receivable-deliverables { display: grid; gap: 10px; }.receivable-deliverable { align-items: end; display: grid; gap: 10px; grid-template-columns: minmax(0,1.4fr) minmax(120px,.8fr) minmax(120px,.7fr) 24px; }.receivable-remove-line { background: none; border: 0; color: #ff9e91; cursor: pointer; font-size: 1.3rem; padding-bottom: 9px; }
+.receivable-tax-grid { display: grid; gap: 12px; grid-template-columns: repeat(2,minmax(0,1fr)); margin-bottom: 14px; }.receivable-tax-grid article { display: grid; gap: 8px; }.receivable-tax-grid strong { font-size: .8rem; }.receivable-tax-grid small { color: var(--color-on-surface-variant); font-size: .74rem; }
+.receivable-form-footer { align-items: center; display: flex; flex-wrap: wrap; gap: 9px; justify-content: flex-end; }.receivable-form-footer > span { align-items: center; color: var(--color-on-surface-variant); display: flex; flex: 1; font-size: .75rem; gap: 7px; }
+.receivable-preview-column { min-width: 0; position: sticky; top: 16px; }.receivable-preview-toolbar { align-items: center; display: flex; justify-content: space-between; margin-bottom: 9px; }.receivable-preview-toolbar span { align-items: center; display: flex; font-size: .8rem; gap: 7px; }.receivable-preview-toolbar button { background: none; border: 0; color: var(--color-on-surface); cursor: pointer; }
+.receivable-document { background: #fff; color: #20252d; padding: clamp(18px,2.3vw,30px); }.receivable-document__top { color: #667085; display: flex; font-size: .62rem; justify-content: space-between; }.receivable-document h2 { font-size: 1.25rem; margin: 26px 0 5px; text-align: center; }.receivable-document__number { display: block; font-size: .82rem; margin-bottom: 22px; text-align: center; }
+.receivable-document__parties { display: grid; gap: 16px; grid-template-columns: 1fr 1fr; }.receivable-document__parties section { display: grid; font-size: .72rem; gap: 4px; overflow-wrap: anywhere; }.receivable-document__parties small,.receivable-document__items small { color: #667085; }.receivable-document__intro,.receivable-document__legal,.receivable-document__words { font-size: .73rem; line-height: 1.5; margin: 20px 0 10px; }
+.receivable-document__items > div { border-bottom: 1px solid #e4e7ec; display: flex; font-size: .72rem; gap: 12px; justify-content: space-between; padding: 9px 0; }.receivable-document__items > div:first-child { background: #f2f4f7; }.receivable-document__items span { display: grid; gap: 3px; }.receivable-document__totals { margin: 14px 0; }.receivable-document__totals p { display: flex; font-size: .73rem; justify-content: space-between; margin: 8px 0; }.receivable-document__net { border-top: 1px solid #344054; font-size: .82rem!important; padding-top: 10px; }.receivable-document__payment { border-top: 1px solid #e4e7ec; display: grid; font-size: .69rem; gap: 5px; padding-top: 12px; }.receivable-document__signature { border-top: 1px solid #667085; display: grid; font-size: .72rem; gap: 4px; margin-top: 36px; padding-top: 7px; width: 65%; }.receivable-document__signature span { color: #667085; }.receivable-document__pila { align-items: center; color: #167a51; display: flex; font-size: .7rem; gap: 6px; }
+@media(max-width: 1000px) { .receivable-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }.receivable-builder-layout { grid-template-columns: minmax(0,1fr); }.receivable-preview-column { position: static; }.receivable-document { margin: 0 auto; max-width: 700px; } }
+@media(max-width: 640px) { .receivables-page { padding: 20px 14px 36px; }.receivable-header,.receivable-form-header { align-items: flex-start; flex-direction: column; }.receivable-header__actions,.receivable-form-actions { width: 100%; }.receivable-sync-banner { align-items: flex-start; flex-wrap: wrap; }.receivable-sync-banner > div { flex-basis: calc(100% - 44px); }.receivable-sync-banner a { margin-left: 38px; }.receivable-lower-grid,.receivable-template-grid,.receivable-fields-grid,.receivable-tax-grid { grid-template-columns: 1fr; }.receivable-field--wide { grid-column: auto; }.receivable-deliverable { grid-template-columns: 1fr 1fr 24px; }.receivable-deliverable .receivable-field:first-child { grid-column: 1/-1; }.receivable-form-footer { justify-content: stretch; }.receivable-form-footer > span { flex-basis: 100%; }.receivable-form-footer button { flex: 1; }.receivable-header__actions > button { flex: 1; }.receivable-filter-tabs { margin-right: -16px; }.receivable-form-section { padding: 14px; } }
+@media print { body * { visibility: hidden; }.receivable-document,.receivable-document * { visibility: visible; }.receivable-document { border: 0; left: 0; max-width: none; position: absolute; top: 0; width: 100%; } }
+
+/* FitPulse workout workspace */
+.fitpulse-page { display: grid; gap: 18px; }
+.fitpulse-header { align-items: flex-end; display: flex; flex-wrap: wrap; gap: 18px; justify-content: space-between; }
+.fitpulse-header h1 { font-size: clamp(1.65rem,3vw,2.35rem); margin: 7px 0; }
+.fitpulse-header > div:first-child > p:last-child { color: var(--suite-muted); margin: 0; max-width: 680px; }
+.fitpulse-metrics { display: grid; gap: 13px; grid-template-columns: repeat(4,minmax(0,1fr)); }
+.fitpulse-stat-card { min-height: 150px; position: relative; }
+.fitpulse-stat-card > p { color: var(--suite-muted); font-size: .72rem; margin: auto 0 0; }
+.fitpulse-stat-card .fitpulse-stat-icon { align-items: center; background: rgba(78,222,163,.1); border-radius: 9px; color: var(--suite-green); display: flex; height: 36px; justify-content: center; width: 36px; }
+.fitpulse-active-banner { align-items: center; background: var(--suite-card-raised); border: 1px solid rgba(78,222,163,.35); border-radius: 12px; display: flex; gap: 13px; padding: 13px 16px; }
+.fitpulse-active-dot,.fitpulse-sync-card i { background: var(--suite-green); border-radius: 50%; flex: 0 0 8px; height: 8px; }
+.fitpulse-active-banner > div { display: grid; flex: 1; gap: 3px; }.fitpulse-active-banner small { color: var(--suite-muted); }.fitpulse-active-time { color: var(--suite-green); font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.fitpulse-routine-panel,.fitpulse-history-panel { min-width: 0; }.fitpulse-record-count { color: var(--suite-muted); font-size: .76rem; }
+.fitpulse-routine-tabs { display: flex; gap: 8px; margin: 0 0 17px; overflow-x: auto; padding: 2px 1px 8px; }
+.fitpulse-routine-tabs button { align-items: center; background: var(--suite-card-raised); border: 1px solid var(--suite-border); border-radius: 10px; color: var(--suite-text); cursor: pointer; display: flex; flex: 0 0 auto; gap: 8px; max-width: 260px; padding: 10px 12px; }
+.fitpulse-routine-tabs button[aria-selected="true"] { border-color: var(--suite-green); color: var(--suite-green); }
+.fitpulse-routine-tabs button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.fitpulse-routine-tabs button small { background: rgba(78,222,163,.12); border-radius: 16px; color: var(--suite-green); font-size: .63rem; padding: 3px 7px; white-space: nowrap; }
+.fitpulse-routine-tabs .fitpulse-add-routine-tab { color: var(--suite-green); }
+.fitpulse-workout-layout { align-items: start; display: grid; gap: 16px; grid-template-columns: minmax(0,1.6fr) minmax(250px,.75fr); }
+.fitpulse-exercise-list,.fitpulse-session-sidebar { display: grid; gap: 10px; min-width: 0; }
+.fitpulse-selected-routine { align-items: center; background: var(--suite-card-raised); border: 1px solid var(--suite-border); border-radius: 11px; display: flex; gap: 12px; padding: 14px; }
+.fitpulse-exercise-icon { align-items: center; background: rgba(78,222,163,.1); border-radius: 10px; color: var(--suite-green); display: flex; flex: 0 0 42px; height: 42px; justify-content: center; }
+.fitpulse-selected-routine > div { flex: 1; min-width: 0; }.fitpulse-selected-routine small { color: var(--suite-muted); font-size: .65rem; text-transform: uppercase; }.fitpulse-selected-routine h3 { margin: 3px 0; overflow-wrap: anywhere; }.fitpulse-selected-routine p { color: var(--suite-muted); font-size: .72rem; margin: 0; }
+.fitpulse-delete-button { align-items: center; background: transparent; border: 1px solid var(--suite-border); border-radius: 8px; color: var(--suite-muted); cursor: pointer; display: flex; height: 38px; justify-content: center; width: 38px; }.fitpulse-delete-button:hover { color: var(--suite-orange); }.fitpulse-delete-button:disabled { cursor: not-allowed; opacity: .5; }
+.fitpulse-exercise-card { align-items: center; background: var(--suite-card-raised); border: 1px solid transparent; border-radius: 10px; display: flex; gap: 12px; min-width: 0; padding: 13px; }.fitpulse-exercise-card.is-current { border-color: var(--suite-green); }.fitpulse-exercise-card.is-complete { background: rgba(78,222,163,.07); }
+.fitpulse-exercise-order { align-items: center; background: var(--suite-card); border-radius: 8px; color: var(--suite-muted); display: flex; flex: 0 0 30px; font-size: .78rem; height: 30px; justify-content: center; }.fitpulse-exercise-info { flex: 1; min-width: 0; }.fitpulse-exercise-info h4 { margin: 0; overflow-wrap: anywhere; }.fitpulse-exercise-info p,.fitpulse-exercise-info small { color: var(--suite-muted); font-size: .72rem; margin: 5px 0 0; }.fitpulse-exercise-info small { display: block; }
+.fitpulse-exercise-duration { color: var(--suite-muted); font-size: .7rem; }.fitpulse-check-button { align-items: center; background: transparent; border: 1px solid var(--suite-border); border-radius: 8px; color: #003824; cursor: pointer; display: flex; flex: 0 0 34px; height: 34px; justify-content: center; }.fitpulse-check-button > span { border: 1px solid var(--suite-muted); border-radius: 50%; height: 14px; width: 14px; }.fitpulse-check-button.is-complete { background: var(--suite-green); border-color: var(--suite-green); }.fitpulse-check-button:disabled { cursor: wait; opacity: .6; }
+.fitpulse-session-controls { display: flex; gap: 8px; justify-content: flex-end; }.fitpulse-session-controls button { align-items: center; display: inline-flex; gap: 6px; }
+.fitpulse-rest-card,.fitpulse-sync-card { background: var(--suite-card-raised); border: 1px solid var(--suite-border); border-radius: 11px; padding: 15px; }.fitpulse-rest-heading { align-items: center; display: flex; gap: 9px; }.fitpulse-rest-heading > span { color: var(--suite-green); }.fitpulse-rest-heading > div { display: grid; gap: 3px; }.fitpulse-rest-heading strong,.fitpulse-sync-card strong { font-size: .8rem; }.fitpulse-rest-heading small { color: var(--suite-muted); font-size: .68rem; }
+.fitpulse-rest-timer { color: var(--suite-text); display: block; font-size: clamp(2.3rem,5vw,3.4rem); font-variant-numeric: tabular-nums; letter-spacing: -.05em; margin: 18px 0; text-align: center; }.fitpulse-rest-settings { align-items: center; display: flex; justify-content: space-between; }.fitpulse-rest-settings button { background: var(--suite-card); border: 1px solid var(--suite-border); border-radius: 7px; color: var(--suite-text); cursor: pointer; padding: 7px 9px; }.fitpulse-rest-settings span { color: var(--suite-muted); font-size: .74rem; }.fitpulse-rest-settings button:disabled { cursor: default; opacity: .45; }
+.fitpulse-timer-controls { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }.fitpulse-timer-controls button { align-items: center; display: flex; flex: 1; font-size: .7rem; gap: 5px; justify-content: center; min-width: 66px; padding: 8px; }
+.fitpulse-sync-card > div,.fitpulse-sync-card > span { align-items: center; display: flex; gap: 8px; }.fitpulse-sync-card > div { color: var(--suite-green); }.fitpulse-sync-card p { color: var(--suite-muted); font-size: .72rem; line-height: 1.5; }.fitpulse-sync-card > span { background: var(--suite-card); border-radius: 8px; color: var(--suite-muted); font-size: .66rem; padding: 9px; }.fitpulse-sync-card i { flex-basis: 7px; height: 7px; }
+.fitpulse-history-list { display: grid; gap: 8px; }.fitpulse-history-list article { align-items: center; background: var(--suite-card-raised); border-radius: 9px; display: flex; gap: 11px; padding: 11px 13px; }.fitpulse-history-icon { color: var(--suite-green); }.fitpulse-history-list article > div { display: grid; flex: 1; gap: 4px; min-width: 0; }.fitpulse-history-list article strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.fitpulse-history-list article small,.fitpulse-history-list article > span:last-child { color: var(--suite-muted); font-size: .7rem; }
+@media(max-width: 950px) { .fitpulse-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }.fitpulse-workout-layout { grid-template-columns: minmax(0,1fr); }.fitpulse-session-sidebar { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media(max-width: 620px) { .fitpulse-header { align-items: stretch; flex-direction: column; }.fitpulse-header .suite-header-actions { display: grid; grid-template-columns: 1fr 1fr; }.fitpulse-header .suite-header-actions > :last-child { grid-column: 1/-1; }.fitpulse-metrics { gap: 8px; }.fitpulse-stat-card { min-height: 130px; padding: 13px; }.fitpulse-stat-card > strong { font-size: 1.15rem; }.fitpulse-session-sidebar { grid-template-columns: 1fr; }.fitpulse-selected-routine { flex-wrap: wrap; }.fitpulse-selected-routine > div { flex-basis: calc(100% - 60px); }.fitpulse-selected-routine > .suite-button { flex: 1; }.fitpulse-active-banner { flex-wrap: wrap; }.fitpulse-active-banner > div { flex-basis: calc(100% - 35px); }.fitpulse-active-time { margin-left: 19px; }.fitpulse-history-list article > span:last-child { white-space: nowrap; } }

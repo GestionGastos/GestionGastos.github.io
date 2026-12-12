@@ -24,7 +24,7 @@ export async function synchronizeInvoiceBudget(invoice, direction, token, userId
     if (!Number.isFinite(issued.getTime()) || !service || !Number.isFinite(amount) || amount < 0) throw new Error();
 
     const response = await budgets.getBudgetsByUser(userId, token);
-    const budget = unwrapBudget(response).find((row) => Number(row.year) === issued.getFullYear() && monthNumber(row.month ?? row.order) === issued.getMonth());
+    const budget = unwrapBudget(response).find((row) => Number(row.year) === issued.getUTCFullYear() && monthNumber(row.month ?? row.order) === issued.getUTCMonth());
     if (!budget?._id) throw new Error();
 
     const additional = service.toLowerCase().startsWith('additional:');
@@ -53,9 +53,21 @@ export async function synchronizeInvoiceBudget(invoice, direction, token, userId
       basics.cash = String(Math.max(0, nextCash));
     }
 
-    const updatedBudget = { ...budget, basics, [rowsKey]: rows, expenses: additional ? (budget.expenses ?? []) : rows, additionals: additional ? rows : (budget.additionals ?? []), tags: budget.tags ?? [] };
+    const updatedBudget = {
+      ...budget,
+      basics,
+      [rowsKey]: rows,
+      expenses: additional ? (budget.expenses ?? []) : rows,
+      additionals: additional ? rows : (budget.additionals ?? []),
+      tags: budget.tags ?? [],
+    };
     const updatedResponse = await budgets.updateBudget(token, updatedBudget);
-    await synchronizeGoalsWithBudget(updatedResponse?.budget ?? updatedBudget, userId, token);
+    try {
+      await synchronizeGoalsWithBudget(updatedResponse?.budget ?? updatedBudget, userId, token);
+    } catch (error) {
+      // Budget synchronization already succeeded; a goals API failure must not block invoice approval.
+      console.error('Invoice budget synced, but goal recalculation failed.', error);
+    }
   } catch {
     throw new Error('BUDGET_SYNC');
   }
