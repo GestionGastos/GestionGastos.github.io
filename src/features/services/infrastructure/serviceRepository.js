@@ -49,6 +49,10 @@ export function synchronizeShoppingList(token, id) {
   return httpClient(`/shopping/${id}/synchronize`, { method: 'POST', headers: authHeaders(token) });
 }
 
+export function synchronizeCollectionBudget(token, id) {
+  return httpClient(`/collection-accounts/${id}/synchronize-budget`, { method: 'POST', headers: authHeaders(token) });
+}
+
 export async function listExpenseTypes(token) {
   const response = await httpClient('/expense-type', { headers: authHeaders(token) });
   return response?.expenseTypes ?? response?.types ?? [];

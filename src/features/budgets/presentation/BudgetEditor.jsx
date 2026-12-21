@@ -3,22 +3,24 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useI18n } from '../../../shared/i18n/I18nProvider.jsx';
 import { Button } from '../../../shared/presentation/Button.jsx';
-import { applyBudgetDraftWithCash, createBudgetDraft } from '../domain/budgetDraft.js';
+import { applyBudgetDraft, createBudgetDraft } from '../domain/budgetDraft.js';
 import { calculateBudgetSummary } from '../domain/budgetCalculations.js';
+import { BUDGET_MONTHS } from '../domain/budgetActions.js';
 import { BudgetChart } from './BudgetChart.jsx';
 import { SelectExpenseTypes } from '../../../shared/presentation/SelectExpenseTypes.jsx';
 import { formatCurrency } from '../../../shared/i18n/currency.js';
 
 
-export function BudgetEditor({ budget, onSave, expenseTypes }) {
+export function BudgetEditor({ budget, onSave, onReload, onPendingChange, expenseTypes }) {
   const { t } = useI18n();
   const [draft, setDraft] = useState(() => createBudgetDraft(budget));
   const [isSaving, setIsSaving] = useState(false);
   const [hasSaved, setHasSaved] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [openAdjustmentId, setOpenAdjustmentId] = useState('');
-  const skipAutoSaveRef = useRef(true);
   const lastSavedDraftRef = useRef('');
-  const previewBudget = useMemo(() => applyBudgetDraftWithCash(budget, draft), [budget, draft]);
+  const previewBudget = useMemo(() => applyBudgetDraft(budget, draft), [budget, draft]);
   const summary = useMemo(() => calculateBudgetSummary(previewBudget), [previewBudget]);
   const draftSignature = useMemo(
     () => createPersistedDraftSignature(draft),
@@ -29,43 +31,39 @@ export function BudgetEditor({ budget, onSave, expenseTypes }) {
     lastSavedDraftRef.current = draftSignature;
   }
 
+  const hasPendingChanges = lastSavedDraftRef.current !== draftSignature;
+  const validPeriod = /^\d{4}$/.test(String(draft.year)) && BUDGET_MONTHS.includes(draft.month);
   useEffect(() => {
-    const nextDraft = createBudgetDraft(budget);
-    setOpenAdjustmentId('');
-    skipAutoSaveRef.current = true;
-    lastSavedDraftRef.current = createPersistedDraftSignature(nextDraft);
-    setHasSaved(false);
-    setDraft(nextDraft);
-  }, [budget?._id]);
+    onPendingChange?.(hasPendingChanges || isSaving);
+    return () => onPendingChange?.(false);
+  }, [hasPendingChanges, isSaving, onPendingChange]);
 
   useEffect(() => {
-    if (skipAutoSaveRef.current) {
-      skipAutoSaveRef.current = false;
-      return undefined;
-    }
-
-    if (lastSavedDraftRef.current === draftSignature) {
+    if (lastSavedDraftRef.current === draftSignature || !validPeriod) {
       return undefined;
     }
 
     const timer = window.setTimeout(async () => {
       setIsSaving(true);
+      setOpenAdjustmentId('');
+      setSaveError(false);
       try {
-        const nextBudget = applyBudgetDraftWithCash(budget, draft);
-        await onSave(nextBudget);
-        skipAutoSaveRef.current = true;
-        lastSavedDraftRef.current = createPersistedDraftSignature(createBudgetDraft(nextBudget));
-        setDraft(createBudgetDraft(nextBudget));
+        const nextBudget = applyBudgetDraft(budget, draft);
+        const savedBudget = await onSave(nextBudget);
+        const savedDraft = createBudgetDraft(savedBudget ?? nextBudget);
+        lastSavedDraftRef.current = createPersistedDraftSignature(savedDraft);
+        setDraft(savedDraft);
         setHasSaved(true);
-      } catch {
+      } catch (error) {
         setHasSaved(false);
+        setSaveError(error?.status === 409 ? 'conflict' : 'save');
       } finally {
         setIsSaving(false);
       }
     }, 600);
 
     return () => window.clearTimeout(timer);
-  }, [draftSignature, budget?._id]);
+  }, [draftSignature, budget?._id, retry, validPeriod]);
 
   const updateDraft = (path, value) => {
     setDraft((current) => {
@@ -83,7 +81,7 @@ export function BudgetEditor({ budget, onSave, expenseTypes }) {
   };
 
   return (
-    <div className={`dashboard-main budget-editor${isSaving ? ' budget-editor--saving' : ''}`} aria-busy={isSaving}>
+    <fieldset disabled={isSaving} className={`dashboard-main budget-editor${isSaving ? ' budget-editor--saving' : ''}`} aria-busy={isSaving} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
       <div className="summary-grid">
         <Metric label={t('budget.available')} value={summary.available} highlight />
         <Metric label={t('budget.salary')} value={draft.basics.salary} />
@@ -103,8 +101,13 @@ export function BudgetEditor({ budget, onSave, expenseTypes }) {
               </p>
             </div>
             <span className={`autosave-status${isSaving ? ' autosave-status--saving' : ''}`} role="status" aria-live="polite">
-              {isSaving ? t('budget.saving') : hasSaved ? t('budget.autoSaved') : t('budget.noPendingChanges')}
+              {!validPeriod ? t('budget.invalidPeriod') : isSaving ? t('budget.saving') : saveError === 'conflict' ? t('budget.conflict') : saveError ? t('auth.networkError') : hasPendingChanges ? t('budget.pendingChanges') : hasSaved ? t('budget.autoSaved') : t('budget.noPendingChanges')}
             </span>
+            {saveError === 'save' && !isSaving ? <Button type="button" variant="secondary" onClick={() => setRetry((value) => value + 1)}>{t('budget.retrySave')}</Button> : null}
+            {(saveError === 'conflict' || !validPeriod) && onReload ? <Button type="button" variant="secondary" onClick={async () => {
+              if (!window.confirm(t('budget.discardConfirm'))) return;
+              try { await onReload(); } catch { setSaveError('save'); }
+            }}>{t('budget.reload')}</Button> : null}
           </div>
           <BudgetChart budget={previewBudget} />
         </section>
@@ -134,17 +137,7 @@ export function BudgetEditor({ budget, onSave, expenseTypes }) {
                   label={t('budget.savings')}
                   isOpen={openAdjustmentId === 'savings'}
                   onToggle={(open) => setOpenAdjustmentId(open ? 'savings' : '')}
-                  onChange={(value) => setDraft((current) => {
-                    const addedSavings = Math.max(0, Number(value) - Number(current.basics.save || 0));
-                    return {
-                      ...current,
-                      basics: {
-                        ...current.basics,
-                        save: value,
-                        cash: String(Math.max(0, Number(current.basics.cash || 0) - addedSavings)),
-                      },
-                    };
-                  })}
+                  onChange={(value) => updateDraft(['basics', 'save'], value)}
                 />
               </label>
               <label>
@@ -228,7 +221,7 @@ export function BudgetEditor({ budget, onSave, expenseTypes }) {
           ))}
         </div>
       </section>
-    </div>
+    </fieldset>
   );
 }
 
@@ -445,8 +438,8 @@ function setByPath(target, path, value) {
 
 function createPersistedDraftSignature(value) {
   const normalizedDraft = value?.basics ? value : createBudgetDraft(value);
-  const expenses = normalizedDraft.expenses.filter((expense) => expense.expense && Number(expense.amount) > 0);
-  const additionals = normalizedDraft.additionals.filter((expense) => expense.name && Number(expense.amount) > 0);
+  const expenses = normalizedDraft.expenses.filter((expense) => expense.expense && expense.amount);
+  const additionals = normalizedDraft.additionals.filter((expense) => expense.name && expense.amount);
 
   return JSON.stringify({
     year: normalizedDraft.year,
@@ -454,5 +447,6 @@ function createPersistedDraftSignature(value) {
     basics: normalizedDraft.basics,
     expenses,
     additionals,
+    tags: normalizedDraft.tags.filter((tag) => tag.tag),
   });
 }

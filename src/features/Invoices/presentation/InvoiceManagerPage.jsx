@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Check, Download, FileText, PlusCircle, Search, Trash2 } from 'lucide-react';
 import { useAuth } from '../../auth/presentation/useAuth.js';
-import { synchronizeInvoiceBudget } from '../domain/synchronizeInvoiceBudget.js';
+import { deleteSynchronizedInvoice, synchronizeInvoiceBudget } from '../domain/synchronizeInvoiceBudget.js';
 import { parseInvoiceAmount } from '../domain/invoiceAmount.js';
 import { getExpenseTypes } from '../../budgets/infrastructure/expenseTypeRepository.js';
 import { useI18n } from '../../../shared/i18n/I18nProvider.jsx';
 import { formatCurrency } from '../../../shared/i18n/currency.js';
 import { PublicLayout } from '../../../shared/presentation/PublicLayout.jsx';
-import { createInvoice, deleteInvoice, downloadInvoiceExport, listInvoices, updateInvoice } from '../infrastructure/invoiceRepository.js';
+import { createInvoice, downloadInvoiceExport, listInvoices, updateInvoice } from '../infrastructure/invoiceRepository.js';
 
 export function InvoiceManagerPage() {
   const { t } = useI18n();
@@ -81,14 +81,12 @@ export function InvoiceManagerPage() {
 
   const changeStatus = async (invoice, nextStatus) => {
     setSaving(true); setError('');
-    let synced = false;
     try {
-      if (nextStatus === 'paid') { await synchronizeInvoiceBudget(invoice, 1, token, user?.id); synced = true; }
-      await updateInvoice(token, invoice._id, { status: nextStatus });
+      if (nextStatus === 'paid') await synchronizeInvoiceBudget(invoice, token, user?.id);
+      else await updateInvoice(token, invoice._id, { status: nextStatus });
       setInvoices((current) => current.map((row) => row._id === invoice._id ? { ...row, status: nextStatus } : row));
       setNotice(t(nextStatus === 'paid' ? 'invoice.approved' : 'invoice.updated'));
     } catch (caught) {
-      if (synced) await synchronizeInvoiceBudget(invoice, -1, token, user?.id).catch(() => {});
       setError(caught?.message === 'BUDGET_SYNC' ? t('invoice.budgetSyncError') : t('invoice.actionError'));
     }
     finally { setSaving(false); }
@@ -96,14 +94,11 @@ export function InvoiceManagerPage() {
 
   const remove = async (invoice) => {
     setSaving(true); setError('');
-    let reversed = false;
     try {
-      if (invoice.status === 'paid') { await synchronizeInvoiceBudget(invoice, -1, token, user?.id); reversed = true; }
-      await deleteInvoice(token, invoice._id ?? invoice.id);
+      await deleteSynchronizedInvoice(invoice._id ?? invoice.id, token, user?.id);
       setInvoices((current) => current.filter((row) => row._id !== invoice._id));
       setNotice(t('invoice.deleted'));
     } catch (caught) {
-      if (reversed) await synchronizeInvoiceBudget(invoice, 1, token, user?.id).catch(() => {});
       setError(caught?.message === 'BUDGET_SYNC' ? t('invoice.budgetSyncError') : t('invoice.actionError'));
     } finally { setSaving(false); }
   };

@@ -29,15 +29,17 @@ describe('BudgetEditor autosave', () => {
     await user.type(screen.getByTestId('budget-editor-year'), '2027');
     await user.clear(screen.getByTestId('budget-editor-month'));
     await user.type(screen.getByTestId('budget-editor-month'), 'Octubre');
-    await user.clear(screen.getByTestId('budget-editor-salary'));
-    await user.type(screen.getByTestId('budget-editor-salary'), '4000000');
+    await user.click(screen.getByTestId('budget-editor-salary'));
+    await user.type(screen.getByLabelText('Valor del ajuste'), '1000000');
+    await user.click(screen.getByRole('button', { name: 'Aplicar ajuste' }));
     await user.click(screen.getByTestId('budget-editor-savings'));
     await user.type(screen.getByLabelText('Valor del ajuste'), '100000');
     await user.click(screen.getByRole('button', { name: 'Aplicar ajuste' }));
-    await user.clear(screen.getByTestId('budget-editor-additional-income'));
-    await user.type(screen.getByTestId('budget-editor-additional-income'), '500000');
+    await user.click(screen.getByRole('button', { name: /Ingreso adicional:/ }));
+    await user.type(screen.getByLabelText('Valor del ajuste'), '500000');
+    await user.click(screen.getByRole('button', { name: 'Aplicar ajuste' }));
     await user.click(screen.getByTestId('budget-editor-cash'));
-    await user.type(screen.getByLabelText('Valor del ajuste'), '250000');
+    await user.type(screen.getByLabelText('Valor del ajuste'), '150000');
     await user.click(screen.getByRole('button', { name: 'Aplicar ajuste' }));
 
     await waitFor(() => {

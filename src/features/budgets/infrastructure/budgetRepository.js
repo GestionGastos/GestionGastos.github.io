@@ -57,3 +57,7 @@ export function updateBudget(token, budget) {
     body: JSON.stringify(budget),
   });
 }
+
+export function getBudgetById(token, id) {
+  return httpClient(`/budget/budget/${encodeURIComponent(id)}`, { headers: authHeaders(token) });
+}

@@ -23,8 +23,7 @@ import { useAuth } from '../../auth/presentation/useAuth.js';
 import { useI18n } from '../../../shared/i18n/I18nProvider.jsx';
 import { formatCurrency } from '../../../shared/i18n/currency.js';
 import { useParams } from 'react-router-dom';
-import * as budgetRepository from '../../budgets/infrastructure/budgetRepository.js';
-import { createServiceItem, listServiceItems, updateServiceItem } from '../infrastructure/serviceRepository.js';
+import { createServiceItem, listServiceItems, synchronizeCollectionBudget, updateServiceItem } from '../infrastructure/serviceRepository.js';
 
 const accountStatuses = ['all', 'draft', 'pending', 'collected', 'overdue'];
 const emptyService = () => ({ description: '', period: '', amount: '' });
@@ -32,7 +31,7 @@ const emptyService = () => ({ description: '', period: '', amount: '' });
 export function CollectionAccountsPage() {
   const { userId } = useParams();
   const { t, locale } = useI18n();
-  const { token, user } = useAuth();
+  const { token } = useAuth();
   const [accounts, setAccounts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [formOpen, setFormOpen] = useState(false);
@@ -174,43 +173,7 @@ export function CollectionAccountsPage() {
     setSaving(true);
     setError('');
     try {
-      let response = await budgetRepository.getCurrentBudgetByUser(user?.id, token);
-      let budget = Array.isArray(response?.budget) ? response.budget[0] : response?.budget;
-      if (!budget?._id) {
-        const now = new Date();
-        const months = locale === 'en'
-          ? ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-          : ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
-        const draft = {
-          order: String(now.getMonth() + 1),
-          year: String(now.getFullYear()),
-          month: months[now.getMonth()],
-          basics: { salary: '0', save: '0', additionalIncome: '0', cash: '0' },
-          expenses: [],
-          additionals: [],
-          tags: [],
-        };
-        response = await budgetRepository.createBudget(user?.id, token, draft);
-        budget = response?.budget;
-      }
-      if (!budget?._id) throw new Error('BUDGET');
-      const basics = { salary: '0', save: '0', additionalIncome: '0', cash: '0', ...budget.basics };
-      const incomeField = account.details?.incomeKind === 'salary' || account.service.startsWith('salary:')
-        ? 'salary'
-        : 'additionalIncome';
-      basics[incomeField] = String(Number(basics[incomeField] || 0) + Number(account.amount));
-      await budgetRepository.updateBudget(token, {
-        ...budget,
-        basics,
-        expenses: budget.expenses ?? [],
-        additionals: budget.additionals ?? [],
-        tags: budget.tags ?? [],
-      });
-      const updated = await updateServiceItem('receivables', token, account._id, {
-        ...account,
-        status: 'collected',
-        collectedAt: new Date().toISOString(),
-      });
+      const updated = await synchronizeCollectionBudget(token, account._id);
       const saved = updated?.account ?? { ...account, status: 'collected' };
       setAccounts((current) => current.map((item) => item._id === account._id ? saved : item));
       setNotice(t('receivable.synced'));
