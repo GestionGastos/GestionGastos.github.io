@@ -1,10 +1,22 @@
+const MONTH_NAMES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const ENGLISH_MONTH_NAMES = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+
+function normalizeMonth(month) {
+  const value = String(month ?? '').trim().toLowerCase();
+  const spanishIndex = MONTH_NAMES.indexOf(value);
+  const index = spanishIndex >= 0 ? spanishIndex : ENGLISH_MONTH_NAMES.indexOf(value);
+  const numeric = Number(value);
+  const resolved = index >= 0 ? index : Number.isInteger(numeric) && numeric >= 1 && numeric <= 12 ? numeric - 1 : -1;
+  return resolved >= 0 ? MONTH_NAMES[resolved][0].toUpperCase() + MONTH_NAMES[resolved].slice(1) : month ?? '';
+}
+
 export function createBudgetDraft(budget) {
   return {
     year: budget?.year ?? '',
-    month: budget?.month ?? '',
+    month: normalizeMonth(budget?.month),
     basics: {
       salary: String(budget?.basics?.salary ?? '0'),
-      save: String(budget?.basics?.save ?? '0'),
+      save: String(budget?.basics?.save ?? budget?.basics?.saving ?? budget?.basics?.savings ?? '0'),
       additionalIncome: String(budget?.basics?.additionalIncome ?? '0'),
       cash: String(budget?.basics?.cash ?? '0')
     },
@@ -20,6 +32,7 @@ export function applyBudgetDraft(budget, draft) {
     year: draft.year,
     month: draft.month,
     basics: {
+      ...(budget.basics ?? {}),
       salary: draft.basics.salary || '0',
       save: draft.basics.save || '0',
       additionalIncome: draft.basics.additionalIncome || '0',
@@ -31,26 +44,6 @@ export function applyBudgetDraft(budget, draft) {
   };
 }
 
-export function applyBudgetDraftWithCash(budget, draft) {
-  const nextBudget = applyBudgetDraft(budget, draft);
-  const previousExpenses = totalExpenses(budget?.expenses) + totalExpenses(budget?.additionals);
-  const nextExpenses = totalExpenses(nextBudget.expenses) + totalExpenses(nextBudget.additionals);
-  const expenseIncrease = Math.max(0, nextExpenses - previousExpenses);
-  const currentCash = Number(draft.basics.cash ?? budget?.basics?.cash ?? 0);
-
-  return {
-    ...nextBudget,
-    basics: {
-      ...nextBudget.basics,
-      cash: String(Math.max(0, currentCash - expenseIncrease)),
-    },
-  };
-}
-
 function ensureRows(rows, fallback) {
   return rows?.length ? rows.map((row) => ({ ...fallback, ...row })) : [{ ...fallback }];
-}
-
-function totalExpenses(expenses = []) {
-  return expenses.reduce((total, expense) => total + Math.max(0, Number(expense?.amount ?? 0)), 0);
 }

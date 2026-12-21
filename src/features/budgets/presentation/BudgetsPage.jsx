@@ -21,6 +21,8 @@ export function BudgetsPage() {
   const [ isModalOpen, setIsModalOpen] = useState(false);
   const [ status, setStatus] = useState({ loading: true, error: '' });
   const [ expenseTypes, setExpenseTypes ] = useState([]);
+  const [isSavingEditor, setIsSavingEditor] = useState(false);
+  const [editorRevision, setEditorRevision] = useState(0);
 
   const effectiveUserId = userId === 'me' ? user?.id : userId;
 
@@ -52,16 +54,25 @@ export function BudgetsPage() {
 
   const submitBudget = async (budget) => {
     const response = await budgetRepository.createBudget(effectiveUserId, token, budget);
-    await synchronizeGoalsWithBudget(response?.budget ?? budget, effectiveUserId, token);
+    await synchronizeGoalsWithBudget(response?.budget ?? budget, effectiveUserId, token).catch(console.error);
     await loadBudgets();
   };
 
   const saveBudget = async (nextBudget) => {
     const response = await budgetRepository.updateBudget(token, nextBudget);
     const savedBudget = response?.budget ?? nextBudget;
-    await synchronizeGoalsWithBudget(savedBudget, effectiveUserId, token);
-    setCurrentBudget(savedBudget);
+    setCurrentBudget((current) => current?._id === savedBudget._id ? savedBudget : current);
     setBudgets((current) => sortBudgetHistory(current.map((budget) => (budget._id === savedBudget._id ? savedBudget : budget))));
+    await synchronizeGoalsWithBudget(savedBudget, effectiveUserId, token).catch(console.error);
+    return savedBudget;
+  };
+
+  const reloadBudget = async () => {
+    const response = await budgetRepository.getBudgetById(token, currentBudget._id);
+    if (!response?.budget) throw new Error('Budget not found');
+    setCurrentBudget(response.budget);
+    setBudgets((current) => sortBudgetHistory(current.map((budget) => budget._id === response.budget._id ? response.budget : budget)));
+    setEditorRevision((revision) => revision + 1);
   };
 
   return (
@@ -72,7 +83,7 @@ export function BudgetsPage() {
             <h1>{t('budget.title')}</h1>
             <p>{t('budget.subtitle')}</p>
           </div>
-          <Button type="button" onClick={() => setIsModalOpen(true)} data-action="open-create-budget">
+            <Button type="button" disabled={isSavingEditor} onClick={() => setIsModalOpen(true)} data-action="open-create-budget">
             <Plus size={18} /> {t('budget.newBudget')}
           </Button>
         </section>
@@ -87,7 +98,7 @@ export function BudgetsPage() {
               {budgets.length ? (
                 <div className="history-list">
                   {budgets.map((budget) => (
-                    <button key={budget._id ?? `${budget.year}-${budget.month}`} type="button" onClick={() => setCurrentBudget(budget)} aria-label={`${budget.month} ${budget.year}`}>
+                    <button key={budget._id ?? `${budget.year}-${budget.month}`} type="button" disabled={isSavingEditor} onClick={() => setCurrentBudget(budget)} aria-label={`${budget.month} ${budget.year}`}>
                       <strong>{budget.month}</strong>
                       <span>{budget.year}</span>
                     </button>
@@ -100,7 +111,7 @@ export function BudgetsPage() {
 
             <section className="dashboard-main">
               {currentBudget ? (
-                <BudgetEditor budget={currentBudget} onSave={saveBudget} expenseTypes={expenseTypes} />
+                <BudgetEditor key={`${currentBudget._id}-${editorRevision}`} budget={currentBudget} onSave={saveBudget} onReload={reloadBudget} onPendingChange={setIsSavingEditor} expenseTypes={expenseTypes} />
               ) : (
                 <section className="empty-state">
                   <h2>{t('budget.noBudget')}</h2>

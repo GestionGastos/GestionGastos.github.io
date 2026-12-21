@@ -1,6 +1,6 @@
 export function calculateBudgetSummary(budget) {
   const salary = Number(budget?.basics?.salary ?? 0);
-  const savings = Number(budget?.basics?.save ?? 0);
+  const savings = Number(budget?.basics?.save ?? budget?.basics?.saving ?? budget?.basics?.savings ?? 0);
   const additionalIncome = Number(budget?.basics?.additionalIncome ?? 0);
   const cash = Number(budget?.basics?.cash ?? 0);
   const fixedExpenses = sumAmounts(budget?.expenses, 'amount');
@@ -26,7 +26,7 @@ export function calculateBudgetSummaryTotals(budgets) {
     totals.fixedExpenses += summary.fixedExpenses;
     totals.additionalExpenses += summary.additionalExpenses;
     totals.available += summary.available;
-    totals.cash = summary.cash;
+    totals.cash += summary.cash;
     return totals;
   }, { income: 0, savings: 0, fixedExpenses: 0, cash: 0, additionalExpenses: 0, available: 0 });
 }

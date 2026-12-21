@@ -13,11 +13,11 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../auth/presentation/useAuth.js';
-import { synchronizeInvoiceBudget } from '../domain/synchronizeInvoiceBudget.js';
+import { deleteSynchronizedInvoice, synchronizeInvoiceBudget } from '../domain/synchronizeInvoiceBudget.js';
 import { parseInvoiceAmount } from '../domain/invoiceAmount.js';
 import { getExpenseTypes } from '../../budgets/infrastructure/expenseTypeRepository.js';
 import { getBudgetsByUser } from '../../budgets/infrastructure/budgetRepository.js';
-import { createInvoice, deleteInvoice, downloadInvoiceExport, listInvoices, updateInvoice } from '../infrastructure/invoiceRepository.js';
+import { createInvoice, downloadInvoiceExport, listInvoices, updateInvoice } from '../infrastructure/invoiceRepository.js';
 import { useI18n } from '../../../shared/i18n/I18nProvider.jsx';
 import { PublicLayout } from '../../../shared/presentation/PublicLayout.jsx';
 import { formatCurrency } from '../../../shared/i18n/currency.js';
@@ -86,15 +86,13 @@ export function InvoicePage() {
   const changeStatus = async (invoice, nextStatus) => {
     if (!invoice?._id || savingId) return;
     setSavingId(invoice._id); setError('');
-    let synced = false;
     try {
-      if (nextStatus === 'paid') { await synchronizeInvoiceBudget(invoice, 1, token, user?.id); synced = true; }
-      await updateInvoice(token, invoice._id, { status: nextStatus });
+      if (nextStatus === 'paid') await synchronizeInvoiceBudget(invoice, token, user?.id);
+      else await updateInvoice(token, invoice._id, { status: nextStatus });
       setRemoteInvoices((current) => current.map((row) => row._id === invoice._id ? { ...row, status: nextStatus } : row));
       await loadInvoices();
       setNotice(t(nextStatus === 'paid' ? 'invoice.approved' : 'invoice.updated'));
     } catch (caught) {
-      if (synced) await synchronizeInvoiceBudget(invoice, -1, token, user?.id).catch(() => {});
       setError(caught?.message === 'BUDGET_SYNC' ? t('invoice.budgetSyncError') : t('invoice.actionError'));
     } finally { setSavingId(''); }
   };
@@ -102,14 +100,11 @@ export function InvoicePage() {
     const invoiceId = invoice?._id ?? invoice?.id;
     if (!invoiceId || savingId) return;
     setSavingId(invoiceId); setError('');
-    let reversed = false;
     try {
-      if (invoice.status === 'paid') { await synchronizeInvoiceBudget(invoice, -1, token, user?.id); reversed = true; }
-      await deleteInvoice(token, invoiceId);
+      await deleteSynchronizedInvoice(invoiceId, token, user?.id);
       await loadInvoices();
       setNotice(t('invoice.deleted'));
     } catch (caught) {
-      if (reversed) await synchronizeInvoiceBudget(invoice, 1, token, user?.id).catch(() => {});
       setError(caught?.message === 'BUDGET_SYNC' ? t('invoice.budgetSyncError') : t('invoice.actionError'));
     }
     finally { setSavingId(''); }

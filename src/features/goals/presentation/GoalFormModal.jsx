@@ -109,7 +109,7 @@ export const GoalFormModal = ({ onClose, onSubmit, initialGoal = null }) => {
                             <h4>{message}</h4>
                             <label>
                                 {t('goal.form.type')}
-                                <select onChange={(e) => selectType(e) }>
+                                <select value={goal.type} onChange={(e) => selectType(e) }>
                                     <option value="">{t('goal.form.chooseType')}</option>
                                     {goalType.map((type, index) => (
                                         <option key={index} value={type.value}>{t(`goal.form.goalTypes.${type.value}`)}</option>
@@ -120,7 +120,7 @@ export const GoalFormModal = ({ onClose, onSubmit, initialGoal = null }) => {
                             { goal.type === 'budget' &&
                                 <label>
                                     {t('goal.form.subtype')}
-                                    <select onChange={(e) => selectSubtype(e) }>
+                                    <select value={goal.subtype} onChange={(e) => selectSubtype(e) }>
                                         <option value="">{t('goal.form.chooseSubtype')}</option>
                                         { goalSubType.map((type, index) => (
                                             <option key={index} value={type.value}>{t(`goal.form.subtypes.${type.value}`)}</option>
@@ -130,7 +130,7 @@ export const GoalFormModal = ({ onClose, onSubmit, initialGoal = null }) => {
                             }       
                         </>
                     }
-                    { step === 1 && <SecondForm goal={goal} setGoal={setGoal} goalError={goalError} /> }
+                    { step === 1 && <SecondForm goal={goal} setGoal={setGoal} goalError={goalError} t={t} monthNames={monthNames} /> }
                     { step === 2 && <GoalCard name={goal.name} target={goal.value} current={Number(goal.current) || 0} date={goal.objective_date} /> }
                 </div>
                 <div className="modal-actions">
@@ -152,7 +152,7 @@ export const GoalFormModal = ({ onClose, onSubmit, initialGoal = null }) => {
     )
 }
 
-const SecondForm = ({ goal, setGoal, goalError }) => {
+const SecondForm = ({ goal, setGoal, goalError, t, monthNames }) => {
     return (
         <>
             <div className="two-column">
@@ -168,7 +168,31 @@ const SecondForm = ({ goal, setGoal, goalError }) => {
                     <small>{ goalError.value }</small>
                 </label>
             </div>
-            {goal.type === 'budget' ? <label>{t('goal.form.month')}<input type="month" value={goal.objective_date?.slice(0, 7) || ''} onChange={(event) => { const [year, month] = event.target.value.split('-'); setGoal({ ...goal, month: monthNames[Number(month) - 1], objective_date: `${year}-${month}-01` }); }} required /><small>{goalError.month}</small></label> : <label>{t('goal.form.targetDate')}<input type="date" value={goal.objective_date} onChange={(e) => setGoal({ ...goal, objective_date: e.target.value })} required /><small>{goalError.objective_date}</small></label>}
+            {goal.type === 'budget' ? (
+                <label>
+                    {t('goal.form.month')}
+                    <input
+                        type="month"
+                        value={goal.objective_date?.slice(0, 7) || ''}
+                        onChange={(event) => {
+                            const [year, month] = event.target.value.split('-');
+                            setGoal({
+                                ...goal,
+                                month: month ? monthNames[Number(month) - 1] : '',
+                                objective_date: month ? `${year}-${month}-01` : '',
+                            });
+                        }}
+                        required
+                    />
+                    <small>{goalError.month}</small>
+                </label>
+            ) : (
+                <label>
+                    {t('goal.form.targetDate')}
+                    <input type="date" value={goal.objective_date} onChange={(e) => setGoal({ ...goal, objective_date: e.target.value })} required />
+                    <small>{goalError.objective_date}</small>
+                </label>
+            )}
         </>
     );
 }
